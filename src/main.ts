@@ -32,7 +32,7 @@ const saved = load()
 const game = new Game(saved ?? undefined)
 const canvas = $<HTMLCanvasElement>('view')
 await document.fonts.load('32px "Krona One"').catch(() => null)
-const stage = new Stage(canvas, game)
+const stage = openStage()
 const sound = new Sound()
 
 let pace: number = 1
@@ -45,6 +45,14 @@ let adding: DecorId | null = null
 let held: Decor | null = null
 let picked: Decor | null = null
 let pressing = false
+function openStage(): Stage {
+  try { return new Stage(canvas, game) } catch (error) {
+    $('begin').hidden = true
+    document.querySelector('#title p')!.textContent = 'This browser can’t draw the shelf, because WebGL 2 is missing or turned off. Try another browser, or turn on hardware acceleration in its settings.'
+    throw error
+  }
+}
+
 const small = matchMedia('(max-width: 52rem), (max-height: 32rem)')
 const handy = (text: string) => (matchMedia('(pointer: coarse)').matches ? text.replaceAll('Click', 'Tap').replaceAll('click', 'tap').replace('scroll', 'pinch') : text)
 
