@@ -20,10 +20,10 @@ const REGALS: Coat[] = [
 ]
 
 const TARANTULA_LEGS: Omit<LegShape, 'side' | 'group'>[] = [
-  { hip: [0.1, 0, 0.32], foot: [0.44, -0.18, 0.72], upper: 0.4, lower: 0.56 },
-  { hip: [0.13, 0, 0.25], foot: [0.62, -0.18, 0.34], upper: 0.38, lower: 0.54 },
-  { hip: [0.13, 0, 0.16], foot: [0.62, -0.18, -0.12], upper: 0.36, lower: 0.52 },
-  { hip: [0.1, 0, 0.08], foot: [0.48, -0.18, -0.6], upper: 0.42, lower: 0.62 },
+  { hip: [0.1, 0, 0.32], foot: [0.44, -0.18, 0.72], upper: 0.345, lower: 0.445 },
+  { hip: [0.13, 0, 0.25], foot: [0.62, -0.18, 0.34], upper: 0.32, lower: 0.408 },
+  { hip: [0.13, 0, 0.16], foot: [0.62, -0.18, -0.12], upper: 0.32, lower: 0.42 },
+  { hip: [0.1, 0, 0.08], foot: [0.48, -0.18, -0.6], upper: 0.41, lower: 0.51 },
 ]
 const JUMPER_LEGS: Omit<LegShape, 'side' | 'group'>[] = [
   { hip: [0.13, -0.05, 0.3], foot: [0.36, -0.18, 0.55], upper: 0.27, lower: 0.31 },
@@ -62,27 +62,42 @@ export class Spider extends Creature {
     }
     if (this.big) {
       add(this.head, 'head', (s) => s
-        .blob(0.165, 0.085, 0.205, (n, out) => { out.set(c.plate).lerp(h2.set(c.edge), THREE.MathUtils.smoothstep(Math.hypot(n.x, n.z), 0.8, 1)); if (Math.abs(n.x) < 0.1 && n.z < -0.1 && n.z > -0.35) out.multiplyScalar(0.55) }, { bump: (n) => 0.03 * Math.cos(Math.atan2(n.x, n.z) * 8) * Math.hypot(n.x, n.z) })
-        .fuzz(0.165, 0.085, 0.205, 260, 0.035, c.edge, { where: (n) => Math.hypot(n.x, n.z) > 0.75 })
+        .blob(0.194, 0.102, 0.212, (n, out) => {
+          const r = Math.hypot(n.x, n.z)
+          const ray = Math.cos(Math.atan2(n.x, n.z + 0.12) * 10)
+          out.set(c.body).lerp(h2.set(c.plate), 0.5 + 0.45 * ray)
+          out.lerp(h2.set(c.edge), THREE.MathUtils.smoothstep(r + 0.072 * ray, 0.58, 0.96))
+          out.multiplyScalar(0.85 + 0.2 * lumps(n.x * 20, n.y * 10, n.z * 20))
+        }, { detail: 56, bump: (n) => 0.038 * Math.cos(Math.atan2(n.x, n.z + 0.12) * 10) * n.y ** 2
+          - 0.2 * Math.exp(-65 * (n.x ** 2 + (n.z + 0.12) ** 2)) })
+        .fuzz(0.194, 0.102, 0.212, 1400, 0.022, c.edge, { where: (n) => Math.hypot(n.x, n.z) > 0.74, thick: 0.0013 })
         .blob(0.045, 0.03, 0.035, c.plate, { y: 0.075, z: 0.11, detail: 12 })
         .blob(0.06, 0.07, 0.09, c.body, { x: 0.052, y: -0.02, z: 0.2, rx: 0.3, detail: 14 })
         .blob(0.06, 0.07, 0.09, c.body, { x: -0.052, y: -0.02, z: 0.2, rx: 0.3, detail: 14 })
-        .fuzz(0.12, 0.08, 0.1, 160, 0.05, c.knee, { y: -0.03, z: 0.21, where: (n) => n.z > 0.1, lean: -0.3 }))
+        .fuzz(0.12, 0.08, 0.1, 440, 0.032, c.hair, { y: -0.03, z: 0.21, where: (n) => n.z > 0.1, lean: -0.3 }))
       add(this.rear, 'rear', (s) => s
-        .blob(0.19, 0.165, 0.25, c.body, { bump: (n) => 0.05 * n.y - 0.05 * n.z })
-        .fuzz(0.19, 0.165, 0.25, 900, 0.075, c.hair, { lean: 0.9, thick: 0.0032 })
-        .fuzz(0.19, 0.165, 0.25, 700, 0.04, c.body, { lean: 0.7, thick: 0.005 })
+        .blob(0.21, 0.18, 0.27, (n, out) => {
+          const mottling = lumps(n.x * 12, n.y * 13, n.z * 14)
+          out.set(c.body).lerp(h2.set(c.hair), 0.14 + 0.13 * mottling)
+        }, { detail: 40, bump: (n) => -0.065 * n.z })
+        .fuzz(0.21, 0.18, 0.27, 4100, 0.046, c.hair, { lean: 0.68, thick: 0.0016 })
+        .fuzz(0.21, 0.18, 0.27, 2600, 0.035, c.body, { lean: 0.65, thick: 0.002 })
         .blob(0.022, 0.02, 0.06, c.body, { x: 0.035, y: -0.02, z: -0.27, ry: -0.3, detail: 8 })
         .blob(0.022, 0.02, 0.06, c.body, { x: -0.035, y: -0.02, z: -0.27, ry: 0.3, detail: 8 }))
       this.head.position.set(0, 0.02, 0.2)
       this.rear.position.set(0, 0.06, -0.24)
-      if (!husk) for (const [ex, ey, r] of [[0.017, 0.105, 0.012], [-0.017, 0.105, 0.012], [0.035, 0.096, 0.009], [-0.035, 0.096, 0.009]] as const) this.head.add(eye(r, ex, ey, 0.13, false))
+      if (!husk) for (const [ex, ey, r] of [[0.017, 0.105, 0.012], [-0.017, 0.105, 0.012], [0.035, 0.096, 0.009], [-0.035, 0.096, 0.009], [0.014, 0.102, 0.008], [-0.014, 0.102, 0.008], [0.031, 0.093, 0.007], [-0.031, 0.093, 0.007]] as const) this.head.add(eye(r, ex, ey, r < 0.009 ? 0.105 : 0.13, false))
     } else {
       add(this.head, 'head', (s) => s
         .blob(0.19, 0.165, 0.235, (n, out) => { out.set(c.plate); if (n.z < -0.2 && n.y > 0.45 && Math.abs(n.x) < 0.3) out.set(c.spot!) }, { bump: (n) => 0.1 * (Math.abs(n.x) ** 3 + Math.max(0, n.z) ** 4) })
-        .fuzz(0.2, 0.17, 0.25, 620, 0.05, c.hair, { lean: 0.2, thick: 0.0045, where: (n) => n.z < 0.72 })
+        .fuzz(0.2, 0.17, 0.25, 1800, 0.041, c.hair, { lean: 0.35, thick: 0.0026, where: (n) => n.z < 0.72 })
         .fuzz(0.2, 0.17, 0.25, 300, 0.05, c.band, { lean: -0.4, thick: 0.0045, where: (n) => n.z > 0.45 && n.y < 0.05 && n.y > -0.4 })
         .fuzz(0.17, 0.16, 0.22, 70, 0.1, c.body, { lean: -0.2, thick: 0.004, where: (n) => n.y > 0.62 && n.z > 0.1 }))
+      add(this.head, 'brows', (s) => {
+        for (const side of [-1, 1]) {
+          s.tube([[side * 0.014, 0.093, 0.186], [side * 0.077, 0.111, 0.19], [side * 0.151, 0.099, 0.151]], 0.012, 0.006, c.band)
+        }
+      })
       const jaws = new THREE.Mesh(shared(`${key}jaws`, () => new Sculpt().blob(0.055, 0.085, 0.05, c.fang!, { x: 0.052, detail: 16 }).blob(0.055, 0.085, 0.05, c.fang!, { x: -0.052, detail: 16 }).build()), JAWS)
       jaws.position.set(0, -0.12, 0.2)
       this.head.add(jaws)
@@ -92,13 +107,13 @@ export class Spider extends Creature {
           const dot = (px: number, pz: number, r: number) => n.y > 0.1 && Math.hypot(Math.abs(n.x) - px, n.z - pz) < r
           if (dot(0, -0.02, 0.21) || dot(0.33, -0.42, 0.13) || dot(0.28, -0.72, 0.1) || (n.z > 0.72 && n.y > 0.15)) out.set(c.spot!)
         }, { detail: 34 })
-        .fuzz(0.18, 0.155, 0.255, 800, 0.045, c.hair, { lean: 0.6, thick: 0.004, where: (n) => !(n.y > 0.1 && Math.hypot(n.x, n.z + 0.02) < 0.24) })
+        .fuzz(0.18, 0.155, 0.255, 1600, 0.036, c.hair, { lean: 0.6, thick: 0.0026, where: (n) => !(n.y > 0.1 && Math.hypot(n.x, n.z + 0.02) < 0.24) })
         .fuzz(0.18, 0.155, 0.255, 90, 0.09, c.body, { lean: 0.3, thick: 0.004 }))
       this.head.position.set(0, 0.03, 0.2)
       this.rear.position.set(0, 0.02, -0.24)
       for (const side of [1, -1]) {
         if (husk) break
-        this.head.add(eye(0.073, side * 0.077, 0.035, 0.21), eye(0.04, side * 0.17, 0.055, 0.165), eye(0.028, side * 0.165, 0.11, -0.02, false))
+        this.head.add(eye(0.073, side * 0.077, 0.035, 0.21), eye(0.04, side * 0.17, 0.055, 0.165), eye(0.014, side * 0.177, 0.086, 0.079, false), eye(0.028, side * 0.165, 0.11, -0.02, false))
       }
     }
     this.object.add(this.head, this.rear)
@@ -152,7 +167,7 @@ export class Spider extends Creature {
       if (a.lost.includes(i)) { leg.at(0.25, p1); s.hairy.add(leg.hip, p1, thick * size, thick * size * 0.7, coat.leg); return }
       const front = !big && i < 2 ? 1.25 : 1
       drawLeg(leg, s.hairy, size, thick * front, big
-        ? [[0.7, 0.038, coat.leg], [0.98, 0.041, coat.knee], [1.08, 0.036, coat.band], [1.45, 0.033, coat.leg], [1.53, 0.031, coat.band], [2, 0.021, coat.leg]]
+        ? [[0.25, 0.052, coat.leg], [0.72, 0.042, coat.leg], [1, 0.049, coat.knee], [1.08, 0.036, coat.band], [1.45, 0.036, coat.leg], [1.53, 0.03, coat.band], [1.83, 0.022, coat.leg], [2, 0.026, coat.leg]]
         : [[0.6, 0.052 * front, coat.leg], [1, 0.045 * front, coat.knee], [1.45, 0.039 * front, coat.leg], [1.55, 0.034, coat.band], [2, 0.022, coat.leg]])
     })
     for (const palp of this.palps) drawLeg(palp, s.hairy, size, big ? 0.03 : 0.034, big ? [[0.9, 0.028, coat.leg], [1.1, 0.027, coat.knee], [2, 0.02, coat.leg]] : [[1, 0.034, coat.band], [2, 0.03, coat.band]])

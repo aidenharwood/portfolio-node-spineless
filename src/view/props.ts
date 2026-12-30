@@ -10,19 +10,19 @@ const leafy = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.
 const shiny = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 })
 let barky: THREE.MeshStandardMaterial | null = null
 const barkMaterial = () => (barky ??= new THREE.MeshStandardMaterial({ map: bark(), bumpMap: bark(), bumpScale: 2.5, roughness: 0.95, side: THREE.DoubleSide }))
-const water = new THREE.MeshPhysicalMaterial({ color: '#2f5a5e', roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 1.4 })
+const water = new THREE.MeshPhysicalMaterial({ color: '#558787', roughness: 0.09, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 })
 
 const out = new THREE.Color()
 type V = [number, number, number]
 
 /** A flat leaf with a fold down the middle, pointing along +z */
 function leaf(long: number, wide: number, droop: number, cup = 0.25, lobes = 0): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(1, 1, 4, 10)
+  const g = new THREE.PlaneGeometry(1, 1, lobes ? 10 : 4, lobes ? 28 : 10)
   const p = g.getAttribute('position') as THREE.BufferAttribute
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) * 2, k = p.getY(i) + 0.5
     const edge = Math.sin(Math.min(1, k * 1.02) ** 0.75 * Math.PI) * (lobes ? 1 + 0.3 * Math.sin(k * Math.PI * 2 * lobes) : 1)
-    p.setXYZ(i, x * wide * 0.5 * edge, Math.abs(x) * wide * cup * edge - droop * k * k * long, k * long)
+    p.setXYZ(i, x * wide * 0.5 * edge, (Math.abs(x) * cup + 0.065 * x * Math.sin(k * 8)) * wide * edge - droop * k * k * long, k * long)
   }
   g.computeVertexNormals()
   return g
@@ -30,15 +30,16 @@ function leaf(long: number, wide: number, droop: number, cup = 0.25, lobes = 0):
 
 function cork(): THREE.BufferGeometry {
   return shared('cork', () => {
-    const across = 26, along = 22, at: number[] = [], uv: number[] = [], index: number[] = []
+    const across = 68, along = 54, at: number[] = [], uv: number[] = [], index: number[] = []
     const ring = (r: number, flip: boolean) => {
       const start = at.length / 3
       for (let i = 0; i <= along; i++) for (let j = 0; j <= across; j++) {
         const x = (i / along - 0.5) * CORK.length, a = (j / across) * Math.PI
-        const rough = flip ? 0 : lumps(x * 9, a * 5, 1) * 0.028 + lumps(x * 22, a * 13, 4) * 0.012
+        const rough = flip ? 0 : lumps(x * 6, a * 9, 1) * 0.043 + lumps(x * 19, a * 21, 4) * 0.021
+          - 0.025 * Math.max(0, Math.cos(31 * a + 1.4 * Math.sin(x * 6 + a * 5))) ** 4
         const torn = (i === 0 || i === along) ? lumps(a * 7, i, 2) * 0.05 : 0
         at.push(x + torn, Math.sin(a) * (r + rough) - 0.03, Math.cos(a) * (r + rough) * (1 + Math.sin(a) * 0.04))
-        uv.push(x * 1.3, a * 0.5)
+        uv.push(x * 0.83, a * 0.38)
       }
       for (let i = 0; i < along; i++) for (let j = 0; j < across; j++) { const a = start + i * (across + 1) + j, b = a + across + 1; index.push(...(flip ? [a, b, a + 1, a + 1, b, b + 1] : [a, a + 1, b, a + 1, b + 1, b])) }
       return start
@@ -93,13 +94,13 @@ function fern(seed: number): THREE.BufferGeometry {
   return shared(`fern${seed % 4}`, () => {
     const s = new Sculpt(), rng = makeRng(seed % 4 + 40)
     for (let f = 0; f < 11; f++) {
-      const turn = (f / 11) * 6.28 + rng() * 0.4, long = 0.5 + rng() * 0.32, rise = 0.75 + rng() * 0.45
-      const point = (k: number): V => [Math.sin(turn) * long * k, (rise * k - rise * 0.95 * k * k) * long * 1.75, Math.cos(turn) * long * k]
+      const turn = (f / 11) * 6.28 + rng() * 0.4, long = 0.5 + rng() * 0.32, rise = 0.9 + rng() * 0.8
+      const point = (k: number): V => [Math.sin(turn) * long * k, (rise * k - rise * (0.56 + 0.38 * long) * k * k) * long * 1.75, Math.cos(turn) * long * k]
       s.tube([point(0), point(0.33), point(0.66), point(1)], 0.007, 0.002, '#5c7a34', 4, 8)
       for (let i = 2; i < 17; i++) {
         const k = i / 17, p = point(k)
         const l = 0.13 * Math.sin(k * 2.7 + 0.3) + 0.015
-        for (const side of [1, -1]) s.add(leaf(l, l * 0.36, 0.2, 0.1), (_, c) => c.set(i % 2 ? '#4f8a3a' : '#5f9c44').multiplyScalar(0.8 + k * 0.35), { x: p[0], y: p[1], z: p[2], ry: turn + side * 1.25 })
+        for (const side of [1, -1]) s.add(leaf(l, l * 0.47, 0.2, 0.1), (_, c) => c.set(i % 2 ? '#347344' : '#508935').multiplyScalar(0.42 + k * 0.73), { x: p[0], y: p[1], z: p[2], ry: turn + side * 1.25 })
       }
     }
     return s.build()
@@ -127,8 +128,8 @@ function moss(seed: number): THREE.BufferGeometry {
     const s = new Sculpt(), rng = makeRng(seed % 3 + 9)
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4, r = Math.sqrt(i / 9) * 0.27, w = 0.11 + rng() * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r
-      s.blob(w, 0.055 + rng() * 0.025, w, (n, c) => c.set('#5f8a2c').multiplyScalar(0.55 + 0.6 * Math.max(0, n.y)), { x, z, detail: 14, bump: (n) => lumps(n.x * 5, n.y * 5, n.z * 5 + i) * 0.09 })
-      s.fuzz(w, 0.06, w, 620, 0.021, i % 3 ? '#7fa638' : '#9dbd4e', { x, y: 0.005, z, lean: 0, thick: 0.0032, where: (n) => n.y > 0.05 })
+      s.blob(w, 0.055 + rng() * 0.025, w, (n, c) => c.set('#436427').multiplyScalar(0.55 + 0.6 * Math.max(0, n.y)), { x, z, detail: 14, bump: (n) => lumps(n.x * 5, n.y * 5, n.z * 5 + i) * 0.09 })
+      s.fuzz(w, 0.06, w, 620, 0.021, i % 3 ? '#668d30' : '#8eac46', { x, y: 0.005, z, lean: 0, thick: 0.0032, where: (n) => n.y > 0.05 })
     }
     return s.build()
   })
@@ -162,7 +163,7 @@ const models: Partial<Record<Decor['kind'], () => THREE.BufferGeometry>> = {
     .blob(0.075, 0.1, 0.05, '#f4f0e8', { y: 0.235, z: 0.045, detail: 16, bump: (n) => 0.1 * Math.sin(n.x * 12) }).add(new THREE.ConeGeometry(0.075, 0.24, 16), '#cf3b2f', { y: 0.45, rz: 0.12 })
     .blob(0.03, 0.03, 0.03, '#efb995', { x: 0.1, y: 0.17, z: 0.05, detail: 8 }).blob(0.03, 0.03, 0.03, '#efb995', { x: -0.1, y: 0.17, z: 0.05, detail: 8 })
     .blob(0.008, 0.01, 0.006, '#1c1512', { x: 0.024, y: 0.318, z: 0.062, detail: 6 }).blob(0.008, 0.01, 0.006, '#1c1512', { x: -0.024, y: 0.318, z: 0.062, detail: 6 }).build(),
-  dish: () => { const s = new Sculpt(); s.add(new THREE.LatheGeometry([[0, 0.03], [0.22, 0.04], [0.255, 0.125], [0.29, 0.14], [0.325, 0.11], [0.35, -0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 40), (n, c) => c.set('#b0623f').multiplyScalar(0.9 + lumps(n.x * 20, n.y * 30, n.z * 20) * 0.1)); return s.build() },
+  dish: () => { const s = new Sculpt(); s.add(new THREE.LatheGeometry([[0, 0.03], [0.22, 0.04], [0.255, 0.125], [0.29, 0.14], [0.325, 0.11], [0.35, -0.08]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 40), (n, c) => c.set('#b0623f').multiplyScalar(0.9 + lumps(n.x * 20, n.y * 30, n.z * 20) * 0.1)); return s.build() },
 }
 
 /** A model for a piece of decor, standing at the origin unless it's a branch, which fits its tank */
@@ -176,7 +177,13 @@ export function decorModel(d: Decor, t: Tank): THREE.Object3D {
     else if (d.kind === 'ivy') mesh(pothos(d.id), leafy)
     else if (d.kind === 'moss') mesh(moss(d.id), matt)
     else mesh(shared(d.kind, models[d.kind]!), d.kind === 'dish' || d.kind === 'gnome' || d.kind === 'mushroom' ? shiny : matt)
-    if (d.kind === 'dish') { const w = new THREE.Mesh(shared('water', () => new THREE.CircleGeometry(0.248, 36).rotateX(-Math.PI / 2)), water); w.position.y = 0.1; group.add(w) }
+    if (d.kind === 'dish') {
+      const w = new THREE.Mesh(shared('water', () => new THREE.LatheGeometry([
+        new THREE.Vector2(0.249, 0.007), new THREE.Vector2(0.237, 0.001), new THREE.Vector2(0.22, 0), new THREE.Vector2(0, 0),
+      ], 48)), water)
+      w.position.y = 0.105
+      group.add(w)
+    }
     group.position.set(d.x, soilAt(t, d.x, d.z) - 0.015, d.z)
     group.rotation.y = d.yaw
   }
@@ -185,7 +192,14 @@ export function decorModel(d: Decor, t: Tank): THREE.Object3D {
 }
 
 const OAK = ['#a8692f', '#8a5226', '#c28b45', '#6e4422', '#b77a3a']
-export const oakLeaf = () => shared('oak', () => new Sculpt().add(leaf(0.34, 0.2, 0.12, 0.22, 3.5), '#ffffff').build())
+export const oakLeaf = () => shared('oak', () => new Sculpt()
+  .add(leaf(0.31, 0.176, 0.045, 0.18, 3.5), (n, c) => {
+    const grain = lumps(n.x * 80, n.z * 70, 1)
+    const veins = Math.cos((n.z - Math.abs(n.x) * 0.59) * 138)
+    c.setScalar(0.63 + grain * 0.26 + Math.max(0, veins) ** 4 * 0.3)
+  })
+  .tube([[0, 0, -0.043], [0, 0.002, 0], [0, -0.002, 0.15], [0, -0.012, 0.3]], 0.0034, 0.0008, '#ffe7c3', 4, 8)
+  .build())
 
 export function foodModel(f: FoodItem, t: Tank): THREE.Object3D {
   const group = new THREE.Group()
@@ -215,7 +229,7 @@ export function foodModel(f: FoodItem, t: Tank): THREE.Object3D {
   } else {
     const rng = makeRng(f.id)
     for (let i = 0; i < 7; i++) {
-      const m = new THREE.Mesh(oakLeaf(), new THREE.MeshStandardMaterial({ color: OAK[i % OAK.length]!, roughness: 0.85, side: THREE.DoubleSide }))
+      const m = new THREE.Mesh(oakLeaf(), new THREE.MeshStandardMaterial({ color: OAK[i % OAK.length]!, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }))
       m.position.set((rng() - 0.5) * 0.4, 0.03 + i * 0.012, (rng() - 0.5) * 0.4)
       m.rotation.set((rng() - 0.5) * 0.5, rng() * 6.28, (rng() - 0.5) * 0.5)
       m.castShadow = m.receiveShadow = true
@@ -265,15 +279,43 @@ export function clutchModel(c: Clutch): THREE.Object3D {
 export function litter(t: Tank): THREE.InstancedMesh {
   const { w, d } = HOMES[t.home]
   const n = Math.round(w * d * 12), rng = makeRng(t.id * 13)
-  const mesh = new THREE.InstancedMesh(oakLeaf(), new THREE.MeshStandardMaterial({ roughness: 0.88, side: THREE.DoubleSide }), n)
+  const mesh = new THREE.InstancedMesh(oakLeaf(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }), n)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
   for (let i = 0; i < n; i++) {
     const x = (rng() - 0.5) * (w - 0.3), z = (rng() - 0.5) * (d - 0.3)
-    q.setFromEuler(e.set((rng() - 0.5) * 0.5, rng() * 6.28, (rng() - 0.5) * 0.5))
-    m.compose(new THREE.Vector3(x, soilAt(t, x, z) + 0.012 + rng() * 0.02, z), q, new THREE.Vector3().setScalar(0.6 + rng() * 0.5))
+    q.setFromEuler(e.set((rng() - 0.5) * 0.18, rng() * 6.28, (rng() - 0.5) * 0.24))
+    m.compose(new THREE.Vector3(x, soilAt(t, x, z) + 0.006 + rng() * 0.01, z), q, new THREE.Vector3().setScalar(0.6 + rng() * 0.5))
     mesh.setMatrixAt(i, m)
     mesh.setColorAt(i, out.set(OAK[Math.floor(rng() * OAK.length)]!).multiplyScalar(0.55 + rng() * 0.5))
   }
   mesh.castShadow = mesh.receiveShadow = true
+  return mesh
+}
+
+
+const gritMaterial = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 })
+const gritColours = {
+  coir: ['#371e14', '#633920', '#88603a', '#4e3227'],
+  leafy: ['#251912', '#5a3924', '#69502e', '#38261f'],
+  sand: ['#a3754b', '#dbc395', '#785537', '#bea47d'],
+}
+
+/** Broken chips and grit follow the same surface the feet walk on. One batch per tank. */
+export function grit(t: Tank) {
+  const { w, d } = HOMES[t.home]
+  const rng = makeRng(t.id * 73 + 31)
+  const mesh = new THREE.InstancedMesh(shared('grit', () => new THREE.IcosahedronGeometry(1)), gritMaterial, Math.round(w * d * 320))
+  const chip = new THREE.Object3D()
+  for (let i = 0; i < mesh.count; i++) {
+    const x = (rng() - 0.5) * (w - 0.1), z = (rng() - 0.5) * (d - 0.1)
+    const r = (0.004 + rng() ** 3 * 0.018) * (t.ground === 'sand' ? 0.67 : 1)
+    chip.position.set(x, soilAt(t, x, z), z)
+    chip.rotation.set(rng() * 0.42, rng() * 6.28, rng() * 0.47, 'YXZ')
+    chip.scale.set(r, r * (0.28 + rng() * 0.48), r * (0.7 + rng() * 1.55))
+    chip.updateMatrix()
+    mesh.setMatrixAt(i, chip.matrix)
+    mesh.setColorAt(i, out.set(gritColours[t.ground][i % 4]!))
+  }
+  mesh.receiveShadow = true
   return mesh
 }

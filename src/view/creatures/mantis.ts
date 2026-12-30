@@ -46,12 +46,26 @@ export class Mantis extends Creature {
         s.blob(0.085 + 0.05 * Math.sin(k * 2.6), 0.045 + 0.02 * Math.sin(k * 3), 0.055, (n, out) => out.copy(pale).lerp(pink, Math.max(0, -n.z) * 0.7 + k * 0.15), { z: -0.08 - k * 0.24, y: 0.01 + k * k * 0.17, rx: 0.15 + k * 0.95, detail: 16 })
       }
     }))
-    this.wings = part('wings', (s) => { for (const side of [1, -1]) s.blob(0.1, 0.012, 0.27, (n, out) => out.copy(pale).lerp(pink, Math.max(0, -n.z) * 0.35), { x: side * 0.045, y: 0.1, z: -0.2, rx: 0.32, rz: side * -0.35, detail: 18 }) })
+    this.wings = part('wings', (s) => {
+      for (const side of [1, -1]) {
+        s.blob(0.092, 0.015, 0.27, (n, out) => {
+          const vein = Math.max(0, Math.cos(28 * (n.z + 0.42 * Math.abs(n.x)))) ** 6
+          const edge = 1 - Math.abs(n.y)
+          out.copy(pale).lerp(pink, 0.38 * vein + 0.55 * edge)
+        }, {
+          x: side * 0.046, y: 0.1, z: -0.2, rx: 0.32, rz: side * -0.35, detail: 44,
+          warp: (n, p) => {
+            p.x *= 1 + 0.32 * n.z
+            p.y -= 0.024 * n.x ** 2
+          },
+        })
+      }
+    })
     this.object.add(this.wings)
     const eyes = tint(c.eye)
     this.head.add(part('head', (s) => {
-      s.blob(0.062, 0.05, 0.036, (_, out) => out.copy(pale), { detail: 14 }).blob(0.022, 0.034, 0.022, (_, out) => out.copy(pink), { y: -0.045, z: 0.012, detail: 10 })
-      for (const side of [1, -1]) s.blob(0.03, 0.052, 0.034, (n, out) => { out.copy(eyes).lerp(pale, Math.max(0, n.y) * 0.5); if (Math.hypot(n.x * side - 0.25, n.y - 0.1) < 0.26 && n.z > 0) out.copy(PUPIL) }, { x: side * 0.062, y: 0.02, z: 0.004, rz: side * -0.42, detail: 18 })
+      s.blob(0.062, 0.055, 0.036, (_, out) => out.copy(pale), { detail: 24, warp: (n, p) => { p.x *= 1 + 0.51 * n.y } }).blob(0.022, 0.034, 0.022, (_, out) => out.copy(pink), { y: -0.045, z: 0.012, detail: 10 })
+      for (const side of [1, -1]) s.blob(0.03, 0.052, 0.034, (n, out) => { out.copy(eyes).lerp(pale, Math.max(0, n.y) * 0.5); if (Math.hypot(n.x * side - 0.25, n.y - 0.1) < 0.26 && n.z > 0) out.copy(PUPIL) }, { x: side * 0.062, y: 0.02, z: 0.004, rz: side * -0.42, detail: 32 })
     }))
     this.head.position.set(0, 0.215, 0.325)
     this.object.add(this.head)
@@ -109,6 +123,12 @@ export class Mantis extends Creature {
       this.spot(side * (reach ? x * 0.7 : 0.052), reach ? y * 0.7 + 0.03 : -0.005, reach ? (z + 0.34) / 2 : 0.44, p3)
       s.smooth.add(p2, p3, 0.034 * size, 0.022 * size, deep)
       s.smooth.add(p3, arm.foot, 0.017 * size, 0.005 * size, limb)
+      // Teeth face inward along the folding forearm.
+      for (let tooth = 1; tooth <= 5; tooth++) {
+        p1.lerpVectors(p3, arm.foot, tooth / 7)
+        h.copy(p1).lerp(p2, tooth % 2 ? 0.23 : 0.16)
+        s.smooth.add(p1, h, 0.006 * size, 0.001 * size, deep)
+      }
     })
     if (a.carry && act === 'eat') { this.spot(-0.05, 0.155, 0.4, p1); this.spot(0.05, 0.15, 0.4, p2); s.smooth.add(p1, p2, 0.024, 0.018, FLY) }
 

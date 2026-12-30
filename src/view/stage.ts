@@ -161,7 +161,8 @@ export class Stage {
   chase(a: Animal | null) {
     this.follow = a?.id ?? null
     if (!a) return
-    this.aim.far = Math.min(this.aim.far, Math.max(1.7, bodyLength(a) * 3.6 + 1))
+    this.aim.far = Math.min(this.aim.far, Math.max(1.15, this.distanceFor(bodyLength(a) * 1.95, bodyLength(a) * 1.62) + 0.25))
+    if (a.site.on === 'ground') this.aim.tip = Math.max(this.aim.tip, 0.43)
     // Looks across the tank at anything on a side wall, rather than through the end of the shelf
     if (a.site.on === 'wall' && a.site.wall! % 2) this.aim.turn = a.site.wall === 1 ? -0.7 : 0.7
   }
@@ -184,20 +185,20 @@ export class Stage {
     this.scene.environmentIntensity = 0.1 + 0.2 * day
     const { tank } = this
     // A close-up at night gets a little moonlight of its own, or there'd be nothing to see
-    this.lampLight.intensity = damp(this.lampLight.intensity, tank ? 5 * night + 27 * day : 0, 6, dt)
+    this.lampLight.intensity = damp(this.lampLight.intensity, tank ? 6 * night + 15 * day : 0, 6, dt)
     this.lampLight.color.setRGB(0.5 * night + day, 0.68 * night + 0.9 * day, 1 * night + 0.74 * day)
     if (this.uv && night) this.lampLight.intensity *= 1 - 0.55 * night
     if (tank) {
       const { h: top, d } = HOMES[tank.home]
       slotAt(tank.slot, v)
-      this.lampLight.position.set(v.x + 0.35, v.y + top + 0.55, d * 0.22)
+      this.lampLight.position.set(v.x - 0.68, v.y + top + 0.55, d * 0.37)
       this.lampLight.target.position.set(v.x - 0.05, v.y, -0.05)
     }
     for (const g of this.glow) g.intensity = 0
     for (const t of this.game.s.tanks) {
       const g = this.glow[t.slot]!
       g.position.y = slotAt(t.slot, v).y + HOMES[t.home].h - 0.15
-      g.intensity = (t === tank ? 1.6 : 9) * day + 0.35 * night
+      g.intensity = (t === tank ? 0.65 : 9) * day + 0.35 * night
     }
     // UV torch, held just by the camera
     const on = this.uv && tank && this.touching

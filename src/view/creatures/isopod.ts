@@ -24,15 +24,30 @@ function model(morph: number, pattern: number, half: boolean) {
       out.copy(plate)
       if (patch && lumps(n.x * 1.9 + pattern * 3.1, pattern * 2.2 + n.y, z * 9 + n.z * 0.7) > 0.12) out.copy(patch)
       out.lerp(edge, THREE.MathUtils.smoothstep(Math.abs(n.x), 0.82, 1) * 0.7 + Math.max(0, -n.z - 0.6) * 0.8)
+      const fleck = lumps(n.x * 12, n.z * 5, z * 26)
+      out.multiplyScalar((0.78 + 0.22 * fleck) * (1 - 0.65 * THREE.MathUtils.smoothstep(n.z, 0.22, 0.85)))
+      if (Math.abs(Math.abs(n.x) - 0.64) < 0.07 && n.y > 0.35) out.lerp(edge, 0.38)
       if (half && z < 0.02) out.lerp(white, 0.85)
     }
-    for (let i = 0; i < 7; i++) {
-      const z = 0.31 - i * 0.098, k = 1 - Math.abs(i - 2.6) * 0.045
-      s.blob(0.235 * k, 0.15 * k, 0.085, colour(z), { z, y: 0.02, rx: 0.16, detail: 16 })
+    // Flatten each tergite into a vaulted shield, with swept-back lateral tips.
+    for (let i = 0; i < 12; i++) {
+      const tail = i >= 7
+      const z = tail ? -0.35 - (i - 7) * 0.031 : 0.303 - i * 0.093
+      const k = tail ? 0.75 - (i - 7) * 0.104 : 1 - (i - 3) ** 2 * 0.019
+      s.blob(0.245 * k, 0.14 * k, tail ? 0.04 : 0.088, colour(z), {
+        z, detail: tail ? 14 : 24,
+        warp: (n, p) => {
+          p.y = k * (0.104 - 0.153 * n.x ** 2 + 0.052 * n.y - 0.024 * n.z)
+          p.z -= (tail ? 0.052 : 0.094) * n.x ** 4
+        },
+      })
     }
-    for (let i = 0; i < 5; i++) { const z = -0.36 - i * 0.03; s.blob(0.165 - i * 0.026, 0.1 - i * 0.014, 0.045, colour(z), { z, y: 0.005, rx: 0.12, detail: 12 }) }
-    s.blob(0.125, 0.085, 0.07, colour(0.4), { z: 0.38, y: 0.005, detail: 14 })
-    for (const side of [1, -1]) s.blob(0.024, 0.028, 0.03, '#17130f', { x: side * 0.105, y: 0.03, z: 0.39, detail: 8 }).tube([[side * 0.05, -0.02, -0.46], [side * 0.075, -0.03, -0.55]], 0.018, 0.006, c.edge, 6, 4)
+    s.blob(0.154, 0.09, 0.096, colour(0.4), { z: 0.377, y: 0.01, detail: 20 })
+    for (const side of [1, -1]) {
+      s.blob(0.026, 0.026, 0.032, '#0c0b10', { x: side * 0.127, y: 0.041, z: 0.421, detail: 12 })
+        .tube([[side * 0.06, 0, -0.433], [side * 0.096, -0.018, -0.551]], 0.023, 0.004, c.edge, 6, 4)
+        .tube([[side * 0.025, -0.02, 0.452], [side * 0.055, -0.054, 0.488]], 0.014, 0.004, c.leg, 6, 3)
+    }
     return s.build()
   })
 }
@@ -73,8 +88,10 @@ export class Isopod extends Creature {
       for (let i = 0; i < pairs; i++) {
         const swing = moving ? Math.sin(s.time * 15 + i * 0.95 + (side > 0 ? 0 : Math.PI)) : 0
         this.spot(side * 0.12, -0.02, 0.29 - i * 0.092, p1)
+        this.spot(side * 0.224, -0.031, 0.28 - i * 0.096 + swing * 0.024, p3)
         this.spot(side * 0.265, -0.1 + Math.max(0, swing) * 0.03, 0.31 - i * 0.105 + swing * 0.045, p2)
-        s.smooth.add(p1, p2, 0.015 * size, 0.007 * size, leg)
+        s.smooth.add(p1, p3, 0.018 * size, 0.013 * size, leg)
+        s.smooth.add(p3, p2, 0.013 * size, 0.004 * size, leg)
       }
     }
   }

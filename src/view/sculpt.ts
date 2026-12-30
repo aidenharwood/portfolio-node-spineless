@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeRng } from '../game/rng.ts'
 
 type Tint = THREE.ColorRepresentation | ((n: THREE.Vector3, out: THREE.Color) => void)
-interface Shape { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; detail?: number; bump?: (n: THREE.Vector3) => number }
+interface Shape { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; detail?: number; warp?: (unit: THREE.Vector3, point: THREE.Vector3) => void; bump?: (n: THREE.Vector3) => number }
 
 const euler = new THREE.Euler()
 
@@ -38,11 +38,13 @@ export class Sculpt {
     const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7))
     const p = g.getAttribute('position') as THREE.BufferAttribute
     g.setAttribute('unit', p.clone())
-    const v = new THREE.Vector3()
+    const v = new THREE.Vector3(), point = new THREE.Vector3()
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i)
       const k = 1 + (shape.bump?.(v) ?? 0)
-      p.setXYZ(i, v.x * a * k, v.y * b * k, v.z * c * k)
+      point.set(v.x * a * k, v.y * b * k, v.z * c * k)
+      shape.warp?.(v, point)
+      p.setXYZ(i, point.x, point.y, point.z)
     }
     g.computeVertexNormals()
     // Closes the seam that new normals leave down the back of a sphere

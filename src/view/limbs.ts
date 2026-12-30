@@ -70,22 +70,22 @@ function capsule(sides: number): THREE.BufferGeometry {
     const i = r * (sides + 1) + k, j = i + sides + 1
     index.push(i, j, i + 1, i + 1, j, j + 1)
   }
-  return pack(at, at.slice(), t, t.map(() => 1), index)
+  return pack(at, at.slice(), t, t.map(k => 0.7 + 0.35 * Math.sin(k * Math.PI)), index)
 }
 
 /** A capsule with bristles, for the sort of legs that have them */
 function hairy(): THREE.BufferGeometry {
-  const g = capsule(7)
-  const at = [...g.getAttribute('position').array], normal = [...g.getAttribute('normal').array], t = [...g.getAttribute('aT').array], shade = t.map(() => 1), index = [...g.index!.array]
+  const g = capsule(10)
+  const at = [...g.getAttribute('position').array], normal = [...g.getAttribute('normal').array], t = [...g.getAttribute('aT').array], shade = t.map(k => 0.7 + 0.35 * Math.sin(k * Math.PI)), index = [...g.index!.array]
   const rng = makeRng(12)
-  for (let i = 0; i < 64; i++) {
-    const a = i * 2.39996, along = (i + 0.5) / 64, x = Math.cos(a), z = Math.sin(a), n = at.length / 3
-    const long = 1.75 + rng() * 0.7, thin = 0.09, lean = 0.1 + rng() * 0.12
+  for (let i = 0; i < 104; i++) {
+    const a = i * 2.39996, along = (i + 0.5) / 104, x = Math.cos(a), z = Math.sin(a), n = at.length / 3
+    const long = 1.24 + rng() ** 2 * 0.62, thin = 0.06, lean = 0.14 + rng() * 0.21
     at.push(x * 0.9 - z * thin, 0, z * 0.9 + x * thin, x * 0.9 + z * thin, 0, z * 0.9 - x * thin, x * long, 0, z * long)
     for (let k = 0; k < 3; k++) normal.push(x, 0.2, z)
     t.push(along, along, Math.min(1.05, along + lean))
     shade.push(1, 1, 1.75)
-    index.push(n, n + 1, n + 2, n + 1, n, n + 2)
+    index.push(n, n + 1, n + 2)
   }
   return pack(at, normal, t, shade, index)
 }
@@ -110,7 +110,7 @@ mat3 limbBasis() {
   vec3 side = normalize(abs(axis.y) < 0.9 ? cross(axis, vec3(0.0, 1.0, 0.0)) : cross(axis, vec3(1.0, 0.0, 0.0)));
   return mat3(side, axis, cross(side, axis));
 }`
-const PLACE = `vec3 transformed = aFrom + limbBasis() * (position * mix(aR.x, aR.y, aT)) + (aTo - aFrom) * aT;
+const PLACE = `vec3 transformed = aFrom + limbBasis() * (position * mix(aR.x * 0.94, aR.y, aT)) + (aTo - aFrom) * aT;
 vGlow = aR.z;`
 
 function limbMaterial(settings: THREE.MeshPhysicalMaterialParameters): THREE.MeshPhysicalMaterial {

@@ -38,36 +38,56 @@ const SOILS = {
   leafy: { base: '#3b291c', bits: ['#5b3f28', '#2a1c13', '#7a5431', '#1f150e', '#4e4025'], strands: 150, flecks: 1500 },
   sand: { base: '#b08a5b', bits: ['#caa676', '#967146', '#dcbd8d', '#80603c', '#bd9562'], strands: 20, flecks: 3200 },
 }
-export const soil = (kind: keyof typeof SOILS) => once(`soil-${kind}`, () => paint(512, 512, (c, w, h, rng) => {
+export const soil = (kind: keyof typeof SOILS) => once(`soil-${kind}`, () => paint(768, 768, (c, w, h, rng) => {
   const { base, bits, strands, flecks } = SOILS[kind]
   c.fillStyle = base
   c.fillRect(0, 0, w, h)
-  for (let i = 0; i < flecks; i++) {
-    const r = 1 + rng() * rng() * 7, x = rng() * w, y = rng() * h, turn = rng() * 3
+  for (let i = 0; i < flecks * 5; i++) {
+    const r = 1 + rng() * rng() * 6, x = rng() * w, y = rng() * h, turn = rng() * 3
     c.fillStyle = bits[Math.floor(rng() * bits.length)]!
     c.globalAlpha = 0.35 + rng() * 0.6
     wrapped(w, h, x, y, r, (px, py) => { c.beginPath(); c.ellipse(px, py, r, r * (0.4 + (i % 5) * 0.12), turn, 0, 7); c.fill() })
   }
-  for (let i = 0; i < strands; i++) {
+  for (let i = 0; i < strands * 3; i++) {
     const x = rng() * w, y = rng() * h, a = rng() * 6.3, l = 10 + rng() * 26
     c.strokeStyle = bits[Math.floor(rng() * bits.length)]!
-    c.lineWidth = 1 + rng() * 1.6
+    c.lineWidth = 0.7 + rng() * 1.2
     wrapped(w, h, x, y, l, (px, py) => { c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + Math.cos(a) * l * 0.5 + 4, py + Math.sin(a) * l * 0.5 - 4, px + Math.cos(a) * l, py + Math.sin(a) * l); c.stroke() })
   }
   c.globalAlpha = 1
 }, 0.12))
 
-export const bark = () => once('bark', () => paint(256, 256, (c, w, h, rng) => {
-  c.fillStyle = '#7b5a40'
+export const bark = () => once('bark', () => paint(768, 768, (c, w, h, rng) => {
+  c.fillStyle = '#51372a'
   c.fillRect(0, 0, w, h)
-  for (let i = 0; i < 420; i++) {
-    const x = rng() * w, y = rng() * h, l = 14 + rng() * 44, t = 2 + rng() * 6
-    c.fillStyle = ['#5a3f2b', '#96735a', '#46301f', '#a9866a', '#6b4d36'][Math.floor(rng() * 5)]!
-    c.globalAlpha = 0.5
-    wrapped(w, h, x, y, l, (px, py) => { c.beginPath(); c.ellipse(px, py, l * 0.5, t * 0.5, (rng() - 0.5) * 0.3, 0, 7); c.fill() })
+  // Overlapping scales, with a broken pale lip and a dark fissure underneath.
+  for (let i = 0; i < 3400; i++) {
+    const x = rng() * w, y = rng() * h, l = 6 + rng() ** 2 * 92, t = 2 + rng() * 14
+    const colour = ['#573f31', '#78543c', '#423125', '#957053', '#6b4d36'][i % 5]!
+    const offsets = Array.from({ length: 10 }, () => (rng() - 0.5) * t * 0.64)
+    wrapped(w, h, x, y, l + t, (px, py) => {
+      c.beginPath()
+      for (let j = 0; j < 10; j++) {
+        const k = j / 9
+        c.lineTo(px + l * k, py + offsets[j]!)
+      }
+      c.lineJoin = 'round'
+      c.strokeStyle = '#21130e'
+      c.lineWidth = t + 3
+      c.stroke()
+      c.strokeStyle = colour
+      c.lineWidth = t
+      c.stroke()
+      c.translate(0, -t * 0.36)
+      c.strokeStyle = '#dcb28266'
+      c.lineWidth = 1.5
+      c.beginPath()
+      for (let j = 1; j < 7; j++) c.lineTo(px + l * j / 9, py + offsets[j]!)
+      c.stroke()
+      c.translate(0, t * 0.36)
+    })
   }
-  c.globalAlpha = 1
-}, 0.14))
+}, 0.22))
 
 export const wood = () => once('wood', () => paint(1024, 256, (c, w, h, rng) => {
   c.fillStyle = '#b98352'

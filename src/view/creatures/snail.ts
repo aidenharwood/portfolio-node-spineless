@@ -11,7 +11,7 @@ const COATS = [
   { shell: '#c99a5b', stripe: '#4f2a17', skin: '#ece0c8', rim: '#fff6e2' },
   { shell: '#f3dba0', stripe: '#e6c078', skin: '#f0e5cf', rim: '#fff8e8' },
 ]
-const ROWS = 18, SIDES = 12
+const ROWS = 32, SIDES = 24
 const p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), up = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3(), centre = new THREE.Vector3()
 const m = new THREE.Matrix4(), tilt = new THREE.Quaternion(), turned = new THREE.Quaternion(), scale = new THREE.Vector3()
 const EYE = tint('#1a1412')
@@ -20,7 +20,7 @@ const EYE = tint('#1a1412')
 function shell(morph: number) {
   const c = COATS[morph]!
   return shared(`shell${morph % 2}`, () => {
-    const turns = 5.4, steps = 460, round = 18
+    const turns = 5.4, steps = 620, round = 32
     const at: number[] = [], colour: number[] = [], index: number[] = []
     const base = tint(c.shell), stripe = tint(c.stripe), out = new THREE.Color()
     for (let i = 0; i <= steps; i++) {
@@ -29,13 +29,16 @@ function shell(morph: number) {
       const r = 0.155 * grow, h = 0.52 * (1 - grow), tube = 0.185 * grow + 0.002
       for (let j = 0; j <= round; j++) {
         const b = (j / round) * Math.PI * 2
-        const out1 = r + Math.cos(b) * tube
-        at.push(Math.cos(a) * out1, h + Math.sin(b) * tube * 1.3, Math.sin(a) * out1)
+        const rib = Math.cos(a * 25 + Math.sin(b) * 1.4)
+        const width = tube * (1 + 0.009 * rib + (i === 0 ? 0.045 : 0))
+        const out1 = r + Math.cos(b) * width
+        at.push(Math.cos(a) * out1, h + Math.sin(b) * width * 1.3, Math.sin(a) * out1)
         // Flames run across each turn, and bunch up towards the point
-        const flame = lumps(a * 2.3 + Math.sin(b * 2) * 0.5, b * 1.1, 3) + 0.3 * Math.sin(a * 5.2 + Math.sin(b) * 1.2)
+        const flame = lumps(a * 2.3 + Math.sin(b * 2) * 0.5, Math.sin(b) * 1.4, Math.cos(b) + 3) + 0.3 * Math.sin(a * 5.2 + Math.sin(b) * 1.2)
         out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(flame, 0.02, 0.22) * 0.94)
-        out.multiplyScalar(0.92 + 0.08 * Math.sin(a * 26))
+        out.multiplyScalar(0.82 + 0.15 * rib)
         out.lerp(base, k * k * 0.6)
+        if (i < 2) out.set('#ebcc99')
         out.toArray(colour, colour.length)
       }
     }
@@ -133,7 +136,7 @@ export class Snail extends Creature {
         const b = (j / SIDES) * Math.PI * 2
         // Flat underneath, round on top
         const x = Math.cos(b), y = Math.sin(b)
-        const lift = y > 0 ? y ** 0.85 * tall : y * 0.012 * size + ripple
+        const lift = y > 0 ? y ** 0.85 * tall * (1 + 0.036 * Math.cos(2.8 * i + (j % 2) * 2.1)) : y * 0.012 * size + ripple
         p1.copy(centre).addScaledVector(side, -x * wide * (y > 0 ? 1 - y * 0.12 : 1.06)).addScaledVector(up, lift + 0.014 * size)
         pos.setXYZ(i * (SIDES + 1) + j, p1.x, p1.y, p1.z)
       }
