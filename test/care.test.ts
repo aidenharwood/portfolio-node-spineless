@@ -6,7 +6,7 @@ import { Game } from '../src/game/game.ts'
 import { load, save } from '../src/game/save.ts'
 import { judge } from '../src/game/show.ts'
 import { makeRng } from '../src/game/rng.ts'
-import { morphOf, SPECIES, SPECIES_ORDER } from '../src/game/species.ts'
+import { groupOf, morphOf, SPECIES, SPECIES_ORDER } from '../src/game/species.ts'
 import type { Genes, Tank } from '../src/game/types.ts'
 import { bare, idealTank, live } from './helpers.ts'
 
@@ -39,7 +39,7 @@ for (const id of SPECIES_ORDER) test(`${SPECIES[id].many} thrive for ten days wh
   const a = g.make(id, { stage: 1, sex: 'f' })
   g.s.pots.push(a)
   g.move(a, t)
-  if (id === 'isopod') for (let i = 0; i < 5; i++) { const b = g.make(id, { sex: 'm' }); g.s.pots.push(b); g.move(b, t) }
+  if (groupOf(id) === 'isopod') for (let i = 0; i < 5; i++) { const b = g.make(id, { sex: 'm' }); g.s.pots.push(b); g.move(b, t) }
   const { w, h, d } = HOMES[t.home]
   live(g, 10, () => {
     for (const m of [...t.animals, ...t.prey]) {
@@ -49,7 +49,7 @@ for (const id of SPECIES_ORDER) test(`${SPECIES[id].many} thrive for ten days wh
   })
   assert.ok(t.animals.includes(a), `${a.name} died: ${JSON.stringify(g.issuesFor(a))}`)
   assert.ok(a.health > 0.7, `health ${a.health}, ${JSON.stringify(g.issuesFor(a))}`)
-  if (id !== 'tarantula') assert.ok(a.stage > 1, `still stage ${a.stage}`)
+  if (groupOf(id) !== 'tarantula') assert.ok(a.stage > 1, `still stage ${a.stage}`)
 })
 
 test('neglect takes days to kill, and the card says why', () => {

@@ -1,3 +1,4 @@
+import { groupOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
 import type { Creature } from './creature.ts'
 import { Isopod } from './isopod.ts'
@@ -9,7 +10,7 @@ import { Spider } from './spider.ts'
 import { Stick } from './stick.ts'
 
 export function makeCreature(a: Animal): Creature {
-  switch (a.species) {
+  switch (groupOf(a.species)) {
     case 'isopod': return new Isopod(a)
     case 'stick': return new Stick(a)
     case 'snail': return new Snail(a)

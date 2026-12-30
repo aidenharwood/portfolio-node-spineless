@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
@@ -26,10 +27,11 @@ export class Scorpion extends Creature {
   constructor(a: Pick<Animal, 'species' | 'genes'>) {
     super()
     const morph = morphOf(a.genes)
-    const c = SHELLS[morph]!
+    const paint = palette(a)
+    const c = paint ? { body: paint[0], edge: paint[1], limb: paint[2], claw: paint[1] } : SHELLS[morph]!
     this.limb = tint(c.limb)
     this.claw = tint(c.claw)
-    const body = new THREE.Mesh(shared(`scorpion${morph}`, () => {
+    const body = new THREE.Mesh(shared(`${a.species}-${morph}`, () => {
       const s = new Sculpt()
       s.blob(0.115, 0.062, 0.13, c.body, { z: 0.17, bump: (n) => -0.18 * Math.max(0, n.z) * Math.exp(-n.x * n.x * 18) })
       // Seven plates, each tucked under the one in front
@@ -61,8 +63,8 @@ export class Scorpion extends Creature {
     const arm = { hip: [0.075, 0, 0.26], foot: [0.22, 0, 0.46], upper: 0.17, lower: 0.17, group: 0 } as const
     this.claws = [new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: 1 }), new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: -1 })]
     // The hand of each claw, pointing along +z, with the fixed finger
-    const hand = shared(`claw${morph}`, () => new Sculpt()
-      .blob(0.078, 0.051, 0.111, (n, out) => {
+    const hand = shared(`claw-${a.species}-${morph}`, () => new Sculpt()
+      .blob(a.species === 'desert' ? 0.05 : a.species === 'gold' ? 0.096 : 0.078, 0.051, 0.111, (n, out) => {
         out.set(c.claw).multiplyScalar(1 + 0.36 * lumps(n.x * 13, n.y * 13, n.z * 14))
       }, { z: 0.06, detail: 32, bump: (n) => 0.04 * Math.cos(n.x * 16) + 0.035 * lumps(n.x * 13, n.y * 13, n.z * 14) })
       .tube([[0, 0.044, 0.005], [0.02, 0.051, 0.06], [0.036, 0.024, 0.14]], 0.007, 0.003, c.edge)
@@ -116,7 +118,7 @@ export class Scorpion extends Creature {
     let tx = 0, bend = 0
     this.spot(tx, ty, tz, p1)
     for (let i = 0; i < 5; i++) {
-      const l = [0.075, 0.08, 0.085, 0.09, 0.105][i]!
+      const l = [0.075, 0.08, 0.085, 0.09, 0.105][i]! * (a.species === 'desert' ? 1.26 : 1)
       tz += Math.cos(angle) * l
       ty += Math.sin(angle) * l
       tx += Math.sin(bend) * l * side

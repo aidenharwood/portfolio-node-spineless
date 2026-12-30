@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
@@ -17,16 +18,18 @@ const m = new THREE.Matrix4(), tilt = new THREE.Quaternion(), turned = new THREE
 const EYE = tint('#1a1412')
 
 /** A shell that widens as it winds, with the point at +y */
-function shell(morph: number) {
+function shell(animal: Pick<Animal, 'species' | 'genes'>) {
+  const morph = morphOf(animal.genes)
+  const paint = palette(animal)
   const c = COATS[morph]!
-  return shared(`shell${morph % 2}`, () => {
+  return shared(`shell-${animal.species}-${morph}`, () => {
     const turns = 5.4, steps = 620, round = 32
     const at: number[] = [], colour: number[] = [], index: number[] = []
-    const base = tint(c.shell), stripe = tint(c.stripe), out = new THREE.Color()
+    const base = tint(paint?.[0] ?? c.shell), stripe = tint(paint?.[1] ?? c.stripe), out = new THREE.Color()
     for (let i = 0; i <= steps; i++) {
       const k = i / steps, a = -k * turns * Math.PI * 2
       const grow = Math.exp(-k * 3.5)
-      const r = 0.155 * grow, h = 0.52 * (1 - grow), tube = 0.185 * grow + 0.002
+      const r = 0.155 * grow, h = (paint ? 0.26 : 0.52) * (1 - grow), tube = 0.185 * grow + 0.002
       for (let j = 0; j <= round; j++) {
         const b = (j / round) * Math.PI * 2
         const rib = Math.cos(a * 25 + Math.sin(b) * 1.4)
@@ -36,6 +39,8 @@ function shell(morph: number) {
         // Flames run across each turn, and bunch up towards the point
         const flame = lumps(a * 2.3 + Math.sin(b * 2) * 0.5, Math.sin(b) * 1.4, Math.cos(b) + 3) + 0.3 * Math.sin(a * 5.2 + Math.sin(b) * 1.2)
         out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(flame, 0.02, 0.22) * 0.94)
+        if (animal.species === 'grove') out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(Math.cos(6 * b), 0.17, 0.82))
+        if (animal.species === 'garden') out.lerp(stripe, 0.42 * Math.max(0, Math.cos(b * 5)))
         out.multiplyScalar(0.82 + 0.15 * rib)
         out.lerp(base, k * k * 0.6)
         if (i < 2) out.set('#ebcc99')
@@ -66,7 +71,7 @@ export class Snail extends Creature {
     super()
     const morph = morphOf(a.genes)
     const c = COATS[morph]!
-    this.skin = tint(c.skin)
+    this.skin = tint(palette(a)?.[2] ?? c.skin)
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ROWS + 1) * (SIDES + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage))
     const colour = new Float32Array((ROWS + 1) * (SIDES + 1) * 3), rim = tint(c.rim), mix = new THREE.Color()
@@ -85,7 +90,7 @@ export class Snail extends Creature {
     this.body = new THREE.Mesh(g, SLIMY)
     this.body.frustumCulled = false
     this.body.matrixAutoUpdate = false
-    this.shell = new THREE.Mesh(shell(morph), SHELL)
+    this.shell = new THREE.Mesh(shell(a), SHELL)
     this.shell.matrixAutoUpdate = false
     this.door = new THREE.Mesh(shared('door', () => new Sculpt().blob(0.165, 0.21, 0.02, '#efe6d2', { detail: 16 }).build()), finish('satin'))
     this.door.position.set(0.155, 0, 0.012)

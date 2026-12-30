@@ -2,13 +2,13 @@ import type { Game } from './game.ts'
 import { topAt } from './decor.ts'
 import { canHang, court, pairReady, takeToMoult } from './mind.ts'
 import { between, pick } from './rng.ts'
-import { adultStage, isAdult, SPECIES } from './species.ts'
+import { groupOf, adultStage, isAdult, SPECIES } from './species.ts'
 import type { Animal, Genes, SpeciesId, Tank } from './types.ts'
 import { clamp } from './vec.ts'
 
 export interface Issue { id: string; text: string; bad: number }
 
-export const MOULTERS = (id: SpeciesId) => id !== 'snail'
+export const MOULTERS = (id: SpeciesId) => groupOf(id) !== 'snail'
 
 /** What the room is doing, before any heat mats */
 export const roomTemp = (hour: number) => 19 + 1.8 * Math.sin(((hour - 9) / 24) * Math.PI * 2)
@@ -65,7 +65,7 @@ function climate(t: Tank, g: Game, h: number): void {
   t.mould += Math.max(0, (t.humidity - 64) / 34) * [0.055, 0.016, 0.004][t.vent]! * h * (t.springtails ? 0.25 : 1)
   if (t.mould >= 1) { t.mould = 0; g.mess(t, 'mould') }
   // Isopods and springtails eat what the rest leave
-  const crew = (t.springtails ? 0.16 : 0) + (kind === 'isopod' ? 0.012 * t.animals.length : 0)
+  const crew = (t.springtails ? 0.16 : 0) + (kind && groupOf(kind) === 'isopod' ? 0.012 * t.animals.length : 0)
   const crumbs = t.mess.filter((m) => m.kind !== 'skin')
   if (crumbs.length && g.rng() < crew * h) t.mess.splice(t.mess.indexOf(pick(g.rng, crumbs)), 1)
 }
@@ -84,7 +84,7 @@ function feeders(t: Tank, g: Game, h: number): void {
     if (p.age > (p.kind === 'cricket' ? 80 : 60)) { t.prey.splice(t.prey.indexOf(p), 1); if (p.kind === 'cricket') g.mess(t, 'scraps', p.at) }
   }
   const crickets = t.prey.filter((p) => p.kind === 'cricket').length
-  const soft = t.animals.find((a) => a.moult && a.moult.phase !== 'pre' && a.species !== 'isopod')
+  const soft = t.animals.find((a) => a.moult && a.moult.phase !== 'pre' && groupOf(a.species) !== 'isopod')
   if (soft && crickets && g.rng() < 0.1 * crickets * h) {
     soft.health -= 0.12
     soft.stress = Math.min(1, soft.stress + 0.3)
@@ -114,9 +114,9 @@ function grow(a: Animal, t: Tank, g: Game, h: number): void {
     m.hours -= h
     if (m.hours > 0) return
     if (m.phase === 'pre') {
-      a.moult = { phase: 'moulting', hours: a.species === 'isopod' ? 5 : 4.5 }
+      a.moult = { phase: 'moulting', hours: groupOf(a.species) === 'isopod' ? 5 : 4.5 }
       takeToMoult(a, t, g)
-      if (a.species !== 'isopod') g.emit({ k: 'moment', tank: t.id, animal: a.id, text: { tarantula: `${a.name} is lying on its back. This is good. Don’t touch anything.`, stick: `${a.name} is hanging up to moult.`, mantis: `${a.name} is hanging upside down to moult.` }[a.species as string] ?? `${a.name} has started to moult.` })
+      if (groupOf(a.species) !== 'isopod') g.emit({ k: 'moment', tank: t.id, animal: a.id, text: { tarantula: `${a.name} is lying on its back. This is good. Don’t touch anything.`, stick: `${a.name} is hanging up to moult.`, mantis: `${a.name} is hanging upside down to moult.` }[groupOf(a.species) as string] ?? `${a.name} has started to moult.` })
     } else if (m.phase === 'moulting') moulted(a, t, g)
     else a.moult = null
     return
@@ -127,29 +127,29 @@ function grow(a: Animal, t: Tank, g: Game, h: number): void {
   if (a.growth < 1) return
   if (!MOULTERS(a.species)) { a.growth = 0; a.stage = Math.min(a.stage + 1, sp.stages.length - 1); return }
   a.growth = 1
-  a.moult = { phase: 'pre', hours: a.species === 'isopod' ? 2 : 8 }
+  a.moult = { phase: 'pre', hours: groupOf(a.species) === 'isopod' ? 2 : 8 }
 }
 
 function moulted(a: Animal, t: Tank, g: Game): void {
   const sp = SPECIES[a.species]
   const dry = t.humidity < sp.humidity[0] - 5
-  const fell = (a.species === 'mantis' || a.species === 'stick') && !canHang(t) && g.rng() < 0.5
-  if (a.species !== 'isopod' && a.species !== 'stick') g.mess(t, 'skin', a.at, { species: a.species, animal: a.id, stage: a.stage })
+  const fell = (groupOf(a.species) === 'mantis' || groupOf(a.species) === 'stick') && !canHang(t) && g.rng() < 0.5
+  if (groupOf(a.species) !== 'isopod' && groupOf(a.species) !== 'stick') g.mess(t, 'skin', a.at, { species: a.species, animal: a.id, stage: a.stage })
   const was = a.stage
   a.stage = Math.min(a.stage + 1, sp.stages.length - 1)
   a.growth = 0
-  a.moult = { phase: 'soft', hours: a.species === 'isopod' ? 2 : 6 }
+  a.moult = { phase: 'soft', hours: groupOf(a.species) === 'isopod' ? 2 : 6 }
   a.act = 'rest'
   a.t = 0
   a.left = 8
   if (a.site.on === 'ground') a.at[1] = topAt(t, a.at[0], a.at[2])
-  if (a.species === 'isopod') return
+  if (groupOf(a.species) === 'isopod') return
   g.emit({ k: 'sound', name: 'moult' })
   if (dry || fell) {
     a.health = Math.max(0.12, a.health - 0.2)
-    const leg = Math.floor(g.rng() * (a.species === 'mantis' || a.species === 'stick' ? 6 : 8))
-    if (a.species !== 'millipede' && !a.lost.includes(leg)) a.lost.push(leg)
-    g.emit({ k: 'say', tank: t.id, text: `${a.name} had a bad moult, because ${dry ? 'the air was too dry' : 'there was nothing to hang from'}. ${a.species === 'millipede' ? 'It will need looking after.' : 'It lost a leg. They grow back next time.'}` })
+    const leg = Math.floor(g.rng() * (groupOf(a.species) === 'mantis' || groupOf(a.species) === 'stick' ? 6 : 8))
+    if (groupOf(a.species) !== 'millipede' && !a.lost.includes(leg)) a.lost.push(leg)
+    g.emit({ k: 'say', tank: t.id, text: `${a.name} had a bad moult, because ${dry ? 'the air was too dry' : 'there was nothing to hang from'}. ${groupOf(a.species) === 'millipede' ? 'It will need looking after.' : 'It lost a leg. They grow back next time.'}` })
   } else {
     const grown = a.lost.length > 0
     a.lost = []
@@ -182,7 +182,7 @@ function breed(t: Tank, g: Game, h: number): void {
     for (const a of grown) if (!a.brood && a.health > 0.5 && a.fed > 0.3) a.brood = { hours: between(rng, 14, 30), young: [clone(a.genes, rng)] }
     return
   }
-  if (kind === 'isopod') {
+  if (groupOf(kind) === 'isopod') {
     const fathers = grown.filter((a) => a.sex === 'm')
     if (!fathers.length) return
     const space = 1 - t.animals.length / roomFor(t, kind)
@@ -195,12 +195,12 @@ function breed(t: Tank, g: Game, h: number): void {
 
   const busy = t.animals.some((a) => a.act === 'court' || a.then?.act === 'court')
   if (!busy && rng() < 0.35 * h) {
-    const mum = grown.find((a) => (a.sex === 'f' || kind === 'snail') && !a.brood && !a.riders && pairReady(a) && (a.site.on === 'ground' || kind === 'mantis' || kind === 'jumper'))
-    const dad = mum && grown.find((a) => a !== mum && (a.sex === 'm' || kind === 'snail') && pairReady(a))
+    const mum = grown.find((a) => (a.sex === 'f' || groupOf(kind) === 'snail') && !a.brood && !a.riders && pairReady(a) && (a.site.on === 'ground' || groupOf(kind) === 'mantis' || groupOf(kind) === 'jumper'))
+    const dad = mum && grown.find((a) => a !== mum && (a.sex === 'm' || groupOf(kind) === 'snail') && pairReady(a))
     if (mum && dad) {
       mum.brood = { hours: between(rng, 20, 32), young: Array.from({ length: sp.litter }, () => child(mum.genes, dad.genes, rng)) }
       court(dad, mum, t, g)
-      g.emit({ k: 'moment', tank: t.id, animal: mum.id, text: kind === 'snail' ? `${dad.name} and ${mum.name} are getting on.` : `${dad.name} is trying his luck with ${mum.name}.` })
+      g.emit({ k: 'moment', tank: t.id, animal: mum.id, text: groupOf(kind) === 'snail' ? `${dad.name} and ${mum.name} are getting on.` : `${dad.name} is trying his luck with ${mum.name}.` })
       return
     }
   }

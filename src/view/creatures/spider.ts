@@ -1,5 +1,6 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
-import { morphOf } from '../../game/species.ts'
+import { groupOf, morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
 import { drawLeg, Leg, pairs, walk, type LegShape } from '../legs.ts'
 import { lumps, Sculpt, shared } from '../sculpt.ts'
@@ -47,10 +48,15 @@ export class Spider extends Creature {
 
   constructor(a: Pick<Animal, 'species' | 'genes'>, husk = false) {
     super()
-    this.big = a.species === 'tarantula'
+    this.big = groupOf(a.species) === 'tarantula'
     this.husk = husk
     const morph = morphOf(a.genes)
-    const c = husk ? { body: '#c9a57e', plate: '#d4b48c', edge: '#e4cba6', hair: '#d9bd98', leg: '#c8a47c', knee: '#dcb283', band: '#dfc49d', fang: '#8b6a4c' } : (this.big ? RED_KNEES : REGALS)[morph]!
+    const paint = palette(a)
+    const wild: Coat | undefined = paint && {
+      body: paint[0], plate: paint[0], edge: paint[2], hair: this.big ? paint[2] : paint[0],
+      leg: paint[0], knee: a.species === 'chaco' || a.species === 'zebraSpider' ? paint[1] : paint[0], band: a.species === 'curly' ? paint[0] : paint[1], spot: paint[1], fang: paint[2],
+    }
+    const c = husk ? { body: '#c9a57e', plate: '#d4b48c', edge: '#e4cba6', hair: '#d9bd98', leg: '#c8a47c', knee: '#dcb283', band: '#dfc49d', fang: '#8b6a4c' } : wild ?? (this.big ? RED_KNEES : REGALS)[morph]!
     this.coat = { leg: tint(c.leg), knee: tint(c.knee), band: tint(c.band), fang: tint(c.fang ?? '#120c0c'), edge: tint(c.edge) }
     this.legs = pairs(this.big ? TARANTULA_LEGS : JUMPER_LEGS)
     this.palps = pairs([this.big ? { hip: [0.06, -0.02, 0.38], foot: [0.15, -0.17, 0.62], upper: 0.17, lower: 0.2 } : { hip: [0.07, -0.08, 0.38], foot: [0.08, -0.17, 0.5], upper: 0.1, lower: 0.12 }])
@@ -80,7 +86,7 @@ export class Spider extends Creature {
           const mottling = lumps(n.x * 12, n.y * 13, n.z * 14)
           out.set(c.body).lerp(h2.set(c.hair), 0.14 + 0.13 * mottling)
         }, { detail: 40, bump: (n) => -0.065 * n.z })
-        .fuzz(0.21, 0.18, 0.27, 4100, 0.046, c.hair, { lean: 0.68, thick: 0.0016 })
+        .fuzz(0.21, 0.18, 0.27, 4100, a.species === 'curly' ? 0.083 : 0.046, c.hair, { lean: 0.68, thick: 0.0016 })
         .fuzz(0.21, 0.18, 0.27, 2600, 0.035, c.body, { lean: 0.65, thick: 0.002 })
         .blob(0.022, 0.02, 0.06, c.body, { x: 0.035, y: -0.02, z: -0.27, ry: -0.3, detail: 8 })
         .blob(0.022, 0.02, 0.06, c.body, { x: -0.035, y: -0.02, z: -0.27, ry: 0.3, detail: 8 }))
@@ -89,7 +95,7 @@ export class Spider extends Creature {
       if (!husk) for (const [ex, ey, r] of [[0.017, 0.105, 0.012], [-0.017, 0.105, 0.012], [0.035, 0.096, 0.009], [-0.035, 0.096, 0.009], [0.014, 0.102, 0.008], [-0.014, 0.102, 0.008], [0.031, 0.093, 0.007], [-0.031, 0.093, 0.007]] as const) this.head.add(eye(r, ex, ey, r < 0.009 ? 0.105 : 0.13, false))
     } else {
       add(this.head, 'head', (s) => s
-        .blob(0.19, 0.165, 0.235, (n, out) => { out.set(c.plate); if (n.z < -0.2 && n.y > 0.45 && Math.abs(n.x) < 0.3) out.set(c.spot!) }, { bump: (n) => 0.1 * (Math.abs(n.x) ** 3 + Math.max(0, n.z) ** 4) })
+        .blob(0.19, 0.165, 0.235, (n, out) => { out.set(c.plate); if (a.species === 'zebraSpider' ? Math.abs(n.z) < 0.22 : n.z < -0.2 && n.y > 0.45 && Math.abs(n.x) < 0.3) out.set(c.spot!) }, { bump: (n) => 0.1 * (Math.abs(n.x) ** 3 + Math.max(0, n.z) ** 4) })
         .fuzz(0.2, 0.17, 0.25, 1800, 0.041, c.hair, { lean: 0.35, thick: 0.0026, where: (n) => n.z < 0.72 })
         .fuzz(0.2, 0.17, 0.25, 300, 0.05, c.band, { lean: -0.4, thick: 0.0045, where: (n) => n.z > 0.45 && n.y < 0.05 && n.y > -0.4 })
         .fuzz(0.17, 0.16, 0.22, 70, 0.1, c.body, { lean: -0.2, thick: 0.004, where: (n) => n.y > 0.62 && n.z > 0.1 }))
@@ -105,10 +111,14 @@ export class Spider extends Creature {
         .blob(0.18, 0.155, 0.255, (n, out) => {
           out.set(c.body)
           const dot = (px: number, pz: number, r: number) => n.y > 0.1 && Math.hypot(Math.abs(n.x) - px, n.z - pz) < r
-          if (dot(0, -0.02, 0.21) || dot(0.33, -0.42, 0.13) || dot(0.28, -0.72, 0.1) || (n.z > 0.72 && n.y > 0.15)) out.set(c.spot!)
+          if (a.species === 'zebraSpider') {
+            if (Math.cos(n.z * 12 + Math.abs(n.x) * 2) > 0) out.set(c.spot!)
+          } else if (a.species === 'bold') {
+            if (dot(0, 0.05, 0.32) || dot(0.43, -0.55, 0.18)) out.set(c.spot!)
+          } else if (dot(0, -0.02, 0.21) || dot(0.33, -0.42, 0.13) || dot(0.28, -0.72, 0.1) || (n.z > 0.72 && n.y > 0.15)) out.set(c.spot!)
         }, { detail: 34 })
-        .fuzz(0.18, 0.155, 0.255, 1600, 0.036, c.hair, { lean: 0.6, thick: 0.0026, where: (n) => !(n.y > 0.1 && Math.hypot(n.x, n.z + 0.02) < 0.24) })
-        .fuzz(0.18, 0.155, 0.255, 90, 0.09, c.body, { lean: 0.3, thick: 0.004 }))
+        .fuzz(0.18, 0.155, 0.255, paint ? 450 : 1600, 0.036, c.hair, { lean: 0.6, thick: 0.0026, where: (n) => !(n.y > 0.1 && Math.hypot(n.x, n.z + 0.02) < 0.24) })
+        .fuzz(0.18, 0.155, 0.255, paint ? 28 : 90, 0.09, c.body, { lean: 0.3, thick: 0.004 }))
       this.head.position.set(0, 0.03, 0.2)
       this.rear.position.set(0, 0.02, -0.24)
       for (const side of [1, -1]) {
@@ -162,12 +172,12 @@ export class Spider extends Creature {
     })
 
     const { coat, size } = this
-    const thick = big ? 0.042 : 0.052
+    const thick = a.species === 'chaco' ? 0.052 : big ? 0.042 : 0.052
     this.legs.forEach((leg, i) => {
       if (a.lost.includes(i)) { leg.at(0.25, p1); s.hairy.add(leg.hip, p1, thick * size, thick * size * 0.7, coat.leg); return }
       const front = !big && i < 2 ? 1.25 : 1
       drawLeg(leg, s.hairy, size, thick * front, big
-        ? [[0.25, 0.052, coat.leg], [0.72, 0.042, coat.leg], [1, 0.049, coat.knee], [1.08, 0.036, coat.band], [1.45, 0.036, coat.leg], [1.53, 0.03, coat.band], [1.83, 0.022, coat.leg], [2, 0.026, coat.leg]]
+        ? [[0.25, 0.052, coat.leg], [a.species === 'chaco' ? 0.57 : 0.72, 0.042, coat.leg], [1, 0.049, coat.knee], [1.08, 0.036, coat.band], [1.45, 0.036, coat.leg], [1.53, 0.03, coat.band], [1.83, 0.022, coat.leg], [2, 0.026, coat.leg]]
         : [[0.6, 0.052 * front, coat.leg], [1, 0.045 * front, coat.knee], [1.45, 0.039 * front, coat.leg], [1.55, 0.034, coat.band], [2, 0.022, coat.leg]])
     })
     for (const palp of this.palps) drawLeg(palp, s.hairy, size, big ? 0.03 : 0.034, big ? [[0.9, 0.028, coat.leg], [1.1, 0.027, coat.knee], [2, 0.02, coat.leg]] : [[1, 0.034, coat.band], [2, 0.03, coat.band]])

@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
@@ -12,14 +13,16 @@ const COATS = [
 ] as const
 
 const p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), p3 = new THREE.Vector3()
-const LEGS = COATS.map((c) => tint(c.leg))
+
 
 /** Seven plates over the body, then six small ones over the tail. `pattern` moves the patches about. */
-function model(morph: number, pattern: number, half: boolean) {
+function model(a: Pick<Animal, 'species' | 'genes'>, pattern: number, half: boolean) {
+  const morph = morphOf(a.genes)
+  const paint = palette(a)
   const c = COATS[morph]!
-  return shared(`isopod${morph}${pattern}${half}`, () => {
+  return shared(`${a.species}-${morph}${pattern}${half}`, () => {
     const s = new Sculpt()
-    const plate = tint(c.plate), edge = tint(c.edge), patch = c.patch ? tint(c.patch) : null, white = tint('#fbf6ec')
+    const plate = tint(paint?.[0] ?? c.plate), edge = tint(paint?.[1] ?? c.edge), patch = !paint && c.patch ? tint(c.patch) : null, white = tint('#fbf6ec')
     const colour = (z: number) => (n: THREE.Vector3, out: THREE.Color) => {
       out.copy(plate)
       if (!patch) {
@@ -33,6 +36,12 @@ function model(morph: number, pattern: number, half: boolean) {
       const fleck = lumps(n.x * 12, n.z * 5, z * 26)
       out.multiplyScalar((0.78 + 0.22 * fleck) * (1 - 0.65 * THREE.MathUtils.smoothstep(n.z, 0.22, 0.85)))
       if (Math.abs(Math.abs(n.x) - 0.64) < 0.07 && n.y > 0.35) out.lerp(edge, 0.38)
+      if (a.species === 'zebraPod') {
+        out.copy(plate).lerp(edge, THREE.MathUtils.smoothstep(-n.z + 0.24 * n.x ** 2, 0.1, 0.42))
+      } else if (a.species === 'pillbug') {
+        out.copy(plate).multiplyScalar(0.85 + 0.32 * fleck)
+        if (fleck > 0.32 && n.y > 0.45) out.lerp(edge, 0.78)
+      }
       if (half && z < 0.02) out.lerp(white, 0.85)
     }
     // Flatten each tergite into a vaulted shield, with swept-back lateral tips.
@@ -44,6 +53,7 @@ function model(morph: number, pattern: number, half: boolean) {
         z, detail: tail ? 14 : 24,
         warp: (n, p) => {
           p.y = k * (0.104 - 0.153 * n.x ** 2 + 0.052 * n.y - 0.024 * n.z)
+          if (paint) p.y += 0.046 * k * n.y
           p.z -= (tail ? 0.052 : 0.094) * n.x ** 4
         },
       })
@@ -51,8 +61,8 @@ function model(morph: number, pattern: number, half: boolean) {
     s.blob(0.154, 0.09, 0.096, colour(0.4), { z: 0.377, y: 0.01, detail: 20 })
     for (const side of [1, -1]) {
       s.blob(0.026, 0.026, 0.032, '#0c0b10', { x: side * 0.127, y: 0.041, z: 0.421, detail: 12 })
-        .tube([[side * 0.06, 0, -0.433], [side * 0.096, -0.018, -0.551]], 0.023, 0.004, c.edge, 6, 4)
-        .tube([[side * 0.025, -0.02, 0.452], [side * 0.055, -0.054, 0.488]], 0.014, 0.004, c.leg, 6, 3)
+      if (!paint) s.tube([[side * 0.06, 0, -0.433], [side * 0.096, -0.018, -0.551]], 0.023, 0.004, c.edge, 6, 4)
+      s.tube([[side * 0.025, -0.02, 0.452], [side * 0.055, -0.054, 0.488]], 0.014, 0.004, c.leg, 6, 3)
     }
     return s.build()
   })
@@ -60,29 +70,29 @@ function model(morph: number, pattern: number, half: boolean) {
 
 export class Isopod extends Creature {
   private readonly body: THREE.Mesh
-  private readonly morph: number
+  private readonly leg: THREE.Color
   private readonly pattern: number
   private half = false
 
   constructor(a: Pick<Animal, 'species' | 'genes' | 'id'>) {
     super()
-    this.morph = morphOf(a.genes)
+    this.leg = tint(palette(a)?.[2] ?? COATS[morphOf(a.genes)]!.leg)
     this.pattern = a.id % 5
-    this.body = new THREE.Mesh(model(this.morph, this.pattern, false), finish('satin'))
+    this.body = new THREE.Mesh(model(a, this.pattern, false), finish('satin'))
     this.body.castShadow = this.body.receiveShadow = true
     this.object.add(this.body)
   }
 
   protected pose(a: Animal, s: Scene, dt: number) {
     const half = a.act === 'moult'
-    if (half !== this.half) { this.half = half; this.body.geometry = model(this.morph, this.pattern, half) }
+    if (half !== this.half) { this.half = half; this.body.geometry = model(a, this.pattern, half) }
     const moving = a.path.length > 0
     this.lift.up = ease(this.lift.up, a.act === 'huddle' ? -0.05 : 0, dt)
     this.lift.pitch = a.act === 'eat' ? Math.sin(s.time * 5 + a.id) * 0.03 - 0.05 : moving ? Math.sin(s.time * 13 + a.id) * 0.012 : 0
     this.settle(0.1)
     if (!s.near) return
     const { size } = this
-    const leg = LEGS[this.morph]!
+    const leg = this.leg
     for (const side of [1, -1]) {
       const feel = Math.sin(s.time * (moving ? 7 : 2.2) + side + a.id)
       this.spot(side * 0.06, 0.0, 0.42, p1)

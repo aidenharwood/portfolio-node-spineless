@@ -2,7 +2,7 @@ import type { Game } from './game.ts'
 import { DECOR } from './decor.ts'
 import { issues } from './care.ts'
 import { between, pick } from './rng.ts'
-import { adultStage, isAdult, morphOf, SPECIES } from './species.ts'
+import { groupOf, adultStage, isAdult, morphOf, SPECIES } from './species.ts'
 import type { Animal, Rosette, Tank } from './types.ts'
 import { clamp } from './vec.ts'
 
@@ -45,4 +45,4 @@ export function enterShow(g: Game, a: Animal, t: Tank): Verdict {
   return { marks, total, place, prize, remark, rivals: [...rivals, { name: `${a.name} (${SPECIES[a.species].name.toLowerCase()})`, total }].sort((x, y) => y.total - x.total) }
 }
 
-export const canShow = (a: Animal) => a.species !== 'isopod' ? !a.moult || a.moult.phase === 'soft' : isAdult(a) && !a.moult
+export const canShow = (a: Animal) => groupOf(a.species) !== 'isopod' ? !a.moult || a.moult.phase === 'soft' : isAdult(a) && !a.moult
