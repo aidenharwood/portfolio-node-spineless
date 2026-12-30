@@ -116,9 +116,12 @@ export class Millipede extends Creature {
     s.smooth.add(p1, p2, r * 0.9, r * 0.72, this.ring)
     for (const sd of [1, -1]) {
       const feel = Math.sin(s.time * 6 + sd)
-      p1.copy(p2).addScaledVector(side, sd * r * 0.5).addScaledVector(this.ups[0]!, r * 0.25)
+      p1.copy(p2).addScaledVector(side, sd * r * 0.67).addScaledVector(this.ups[0]!, r * 0.32)
       foot.copy(p1).addScaledVector(side, sd * r * 1.1).addScaledVector(along, r * (1.4 + feel * 0.25)).addScaledVector(this.ups[0]!, r * (-0.6 + feel * 0.35))
-      s.smooth.add(p1, foot, r * 0.15, r * 0.11, coat.leg)
+      const elbow = up.lerpVectors(p1, foot, 0.55).addScaledVector(this.ups[0]!, r * 0.34)
+      s.smooth.add(p1, elbow, r * 0.17, r * 0.13, coat.leg)
+      s.smooth.add(elbow, foot, r * 0.13, r * 0.09, coat.leg)
+      s.smooth.add(foot, foot, r * 0.14, r * 0.14, coat.leg)
       s.smooth.add(p1, p1, r * 0.17, r * 0.17, EYE)
     }
   }

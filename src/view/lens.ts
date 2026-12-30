@@ -13,17 +13,37 @@ export class Lens {
       varying vec2 vUv;
       uniform sampler2D tColour; uniform sampler2D tDepth;
       uniform float near, far, focus, amount, aspect, dim;
-      const int TAPS = 40;
+      const int TAPS = 30;
       float away(vec2 uv) { float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
       float blurAt(float z) { return min(1.0, abs(1.0 - focus / z) * amount); }
+      // Pairs on opposite sides cancel on a slope. Ignore depth jumps
+      // beyond the local neighbourhood, so silhouettes don't get halos.
+      float horizon(float dz, float radius) {
+        return dz * inversesqrt(dz * dz + radius * radius)
+          * (1.0 - smoothstep(3.0, 7.0, abs(dz) / radius));
+      }
+      float contact(float z) {
+        float shade = 0.0;
+        for (int i = 0; i < 6; i++) {
+          float a = float(i) * 1.570796 + floor(float(i) * 0.5) * 0.91;
+          float r = 0.004 * exp2(floor(float(i) * 0.5));
+          vec2 stepUV = vec2(cos(a) / aspect, sin(a)) * r;
+          float span = r * z * 0.574;
+          float pair = horizon(z - away(vUv + stepUV), span)
+                     + horizon(z - away(vUv - stepUV), span);
+          shade += max(0.0, pair - 0.075);
+        }
+        return 1.0 - min(0.49, shade * 0.105);
+      }
       void main() {
         vec3 sum = texture2D(tColour, vUv).rgb;
-        float total = 1.0;
+        float total = 1.0, visibility = 1.0;
         if (amount > 0.0) {
           float z = away(vUv), own = blurAt(z);
+          visibility = mix(contact(z), 1.0, smoothstep(0.12, 0.55, own));
           for (int i = 0; i < TAPS; i++) {
             float r = sqrt((float(i) + 0.5) / float(TAPS)), a = float(i) * 2.399963;
-            vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * 0.017;
+            vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * 0.014;
             float zs = away(uv);
             // What's behind can't smear over something sharp in front of it
             float reach = zs > z + 0.1 ? min(blurAt(zs), own) : blurAt(zs);
@@ -32,7 +52,7 @@ export class Lens {
             total += w;
           }
         }
-        vec3 c = sum / total;
+        vec3 c = sum * visibility / total;
         vec2 q = vUv - 0.5;
         c *= 1.0 - dot(q, q) * 0.62;
         c *= 1.0 - dim;

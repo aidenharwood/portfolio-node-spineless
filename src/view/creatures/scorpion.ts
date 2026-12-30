@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
 import { drawLeg, Leg, pairs, walk } from '../legs.ts'
-import { Sculpt, shared } from '../sculpt.ts'
+import { lumps, Sculpt, shared } from '../sculpt.ts'
 import { Creature, ease, eye, finish, tint, type Scene } from './creature.ts'
 
 const SHELLS = [
@@ -35,7 +35,17 @@ export class Scorpion extends Creature {
       // Seven plates, each tucked under the one in front
       for (let i = 0; i < 7; i++) {
         const k = i / 6, w = 0.122 - 0.05 * Math.max(0, k - 0.45)
-        s.blob(w, 0.058 - k * 0.012, 0.055, (n, out) => out.set(n.z < -0.45 ? c.edge : c.body), { z: 0.075 - i * 0.05, y: 0.004, rx: 0.2, detail: 18 })
+        s.blob(w, 0.058 - k * 0.012, 0.048, (n, out) => {
+          const ridge = Math.abs(Math.abs(n.x) - 0.54) < 0.08
+          out.set(ridge || n.z < -0.4 ? c.edge : c.body)
+          out.multiplyScalar(0.9 + 0.3 * lumps(n.x * 14, i, n.z * 7))
+        }, {
+          z: 0.075 - i * 0.05, y: 0.004, rx: 0.2, detail: 28,
+          warp: (n, p) => {
+            p.z -= 0.024 * n.x ** 4
+            p.y += 0.005 * Math.cos(12 * n.x) * n.y
+          },
+        })
       }
       s.blob(0.03, 0.03, 0.05, c.body, { x: 0.03, y: -0.01, z: 0.3, detail: 10 }).blob(0.03, 0.03, 0.05, c.body, { x: -0.03, y: -0.01, z: 0.3, detail: 10 })
       return s.build()
@@ -52,7 +62,10 @@ export class Scorpion extends Creature {
     this.claws = [new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: 1 }), new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: -1 })]
     // The hand of each claw, pointing along +z, with the fixed finger
     const hand = shared(`claw${morph}`, () => new Sculpt()
-      .blob(0.068, 0.045, 0.105, c.claw, { z: 0.06, detail: 20, bump: (n) => 0.05 * Math.sin(n.x * 14) * Math.sin(n.z * 12) })
+      .blob(0.078, 0.051, 0.111, (n, out) => {
+        out.set(c.claw).multiplyScalar(1 + 0.36 * lumps(n.x * 13, n.y * 13, n.z * 14))
+      }, { z: 0.06, detail: 32, bump: (n) => 0.04 * Math.cos(n.x * 16) + 0.035 * lumps(n.x * 13, n.y * 13, n.z * 14) })
+      .tube([[0, 0.044, 0.005], [0.02, 0.051, 0.06], [0.036, 0.024, 0.14]], 0.007, 0.003, c.edge)
       .tube([[0.03, 0, 0.12], [0.045, 0, 0.19], [0.022, 0, 0.27]], 0.03, 0.006, c.claw).build())
     this.hands = [1, -1].map(() => { const m = new THREE.Mesh(hand, finish('glowing')); m.castShadow = true; m.matrixAutoUpdate = false; return m })
   }
@@ -110,13 +123,19 @@ export class Scorpion extends Creature {
       bend += 0.35
       angle -= this.curl * 0.62 + wave(s.time * 1.2 + i * 0.5) * 0.012
       this.spot(tx, ty, tz, p2)
-      s.smooth.add(p1, p2, (0.04 - i * 0.003) * this.size, (0.035 - i * 0.003) * this.size, this.limb, 1)
+      const r = (0.041 - i * 0.002) * this.size
+      p3.lerpVectors(p1, p2, 0.56)
+      s.smooth.add(p1, p3, r * 0.65, r, this.limb, 1)
+      s.smooth.add(p3, p2, r, r * 0.58, this.claw, 1)
       p1.copy(p2)
     }
     this.spot(tx, ty + Math.sin(angle) * 0.05, tz + Math.cos(angle) * 0.05, p2)
     s.smooth.add(p1, p2, 0.024 * this.size, 0.034 * this.size, this.claw, 1)
     this.spot(tx, ty + Math.sin(angle - 0.7) * 0.11, tz + Math.cos(angle - 0.7) * 0.11, p3)
-    s.smooth.add(p2, p3, 0.022 * this.size, 0.002 * this.size, this.limb, 1)
+    p1.lerpVectors(p2, p3, 0.5)
+    p1.addScaledVector(up.setFromMatrixColumn(this.frame, 1), 0.014 * this.size)
+    s.smooth.add(p2, p1, 0.017 * this.size, 0.009 * this.size, this.limb, 1)
+    s.smooth.add(p1, p3, 0.009 * this.size, 0.001 * this.size, this.limb, 1)
 
     // Young, riding
     if (a.riders) for (let i = 0; i < 9; i++) {

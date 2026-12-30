@@ -6,7 +6,7 @@ import { makeCreature, Spider } from './creatures/index.ts'
 import type { Creature, Scene } from './creatures/creature.ts'
 import { drawPrey } from './creatures/prey.ts'
 import { Limbs } from './limbs.ts'
-import { clutchModel, decorModel, foodModel, litter, messModel } from './props.ts'
+import { clutchModel, decorModel, foodModel, grit, litter, messModel } from './props.ts'
 import { droplets, gauge, labelTape, soil } from './textures.ts'
 
 const plastic = new THREE.MeshStandardMaterial({ color: '#26282b', roughness: 0.55 })
@@ -54,13 +54,14 @@ export class TankView {
   private readonly needle: THREE.Object3D
   private readonly label: THREE.Mesh
   private readonly smooth = new Limbs(1700, 'smooth')
-  private readonly hairy = new Limbs(130, 'hairy')
+  private readonly hairy = new Limbs(256, 'hairy')
   private readonly creatures = new Map<number, Creature>()
   private readonly husks = new Map<number, Spider>()
   private readonly decor: Pool<Tank['decor'][number]>
   private readonly food: Pool<Tank['food'][number]>
   private readonly mess: Pool<Tank['mess'][number]>
   private readonly clutches: Pool<Tank['clutches'][number]>
+  private chips?: THREE.InstancedMesh
   private leaves: THREE.InstancedMesh | null = null
   private readonly web: THREE.Mesh
   private readonly mist: THREE.Points
@@ -181,7 +182,11 @@ export class TankView {
     this.soil.geometry = g
     const map = soil(t.ground)
     Object.assign(this.soilMaterial, { map, bumpMap: map, vertexColors: true, needsUpdate: true })
+    this.chips?.removeFromParent()
+    this.chips?.dispose()
+    this.object.add((this.chips = grit(t)))
     this.leaves?.removeFromParent()
+    this.leaves?.dispose()
     this.leaves = null
     if (t.ground === 'leafy') this.object.add((this.leaves = litter(t)))
   }
@@ -190,6 +195,7 @@ export class TankView {
     const { t } = this
     const key = `${t.ground}${t.deep}`
     if (key !== this.soilKey) { this.soilKey = key; this.buildSoil() }
+    if (this.chips) this.chips.visible = s.near
     const tape = `${name}|${trouble}`
     if (tape !== this.labelKey) {
       this.labelKey = tape
@@ -276,6 +282,8 @@ export class TankView {
 
   dispose() {
     for (const c of this.creatures.values()) c.dispose()
+    this.chips?.dispose()
+    this.leaves?.dispose()
     this.smooth.dispose()
     this.hairy.dispose()
     this.object.removeFromParent()

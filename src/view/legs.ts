@@ -82,7 +82,11 @@ export class Leg {
   at(k: number, out: THREE.Vector3): THREE.Vector3 {
     if (k <= 1) return out.lerpVectors(this.hip, this.knee, k)
     out.lerpVectors(this.knee, this.foot, k - 1)
-    return out.addScaledVector(c.subVectors(this.knee, this.hip).normalize(), Math.sin((k - 1) * Math.PI) * this.knee.distanceTo(this.foot) * 0.1)
+    const length = this.knee.distanceTo(this.foot)
+    // A raised ankle lets the final segment reach out along the ground.
+    const arch = k < 1.8 ? (k - 1) / 0.8 : (2 - k) / 0.2
+    out.addScaledVector(c.subVectors(this.knee, this.hip).normalize(), Math.sin((k - 1) * Math.PI) * length * 0.12)
+    return out.addScaledVector(c.subVectors(this.knee, this.foot).normalize(), arch * length * 0.045)
   }
 }
 

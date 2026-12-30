@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
 import { drawLeg, Leg, pairs, walk } from '../legs.ts'
-import { Creature, ease, tint, type Scene } from './creature.ts'
+import { Sculpt, shared } from '../sculpt.ts'
+import { Creature, ease, finish, tint, type Scene } from './creature.ts'
 
 const TWIGS = [
   { body: '#6f9a3d', band: '#8cb455', foot: '#5b7a34', arm: '#b8473a' },
@@ -21,7 +22,20 @@ export class Stick extends Creature {
 
   constructor(a: Pick<Animal, 'species' | 'genes'>) {
     super()
-    this.coat = TWIGS[morphOf(a.genes)]!
+    const morph = morphOf(a.genes)
+    this.coat = TWIGS[morph]!
+    const head = shared(`stick-head${morph}`, () => {
+      const s = new Sculpt()
+      s.blob(0.024, 0.021, 0.034, this.coat.body, { z: 0.433, detail: 16 })
+      for (const side of [-1, 1]) {
+        s.blob(0.0085, 0.009, 0.01, '#241e15', { x: side * 0.021, y: 0.006, z: 0.443, detail: 10 })
+        s.tube([[side * 0.014, 0.013, 0.431], [side * 0.012, 0.011, 0.38], [side * 0.009, 0.012, 0.332]], 0.003, 0.001, this.coat.band)
+      }
+      return s.build()
+    })
+    const face = new THREE.Mesh(head, finish('satin'))
+    face.castShadow = face.receiveShadow = true
+    this.object.add(face)
     this.legs = pairs([
       { hip: [0.012, 0, 0.35], foot: [0.2, -0.1, 0.62], upper: 0.24, lower: 0.27 },
       { hip: [0.012, 0, 0.17], foot: [0.27, -0.1, 0.2], upper: 0.2, lower: 0.23 },
@@ -54,7 +68,7 @@ export class Stick extends Creature {
     for (let i = 0; i < BODY.length; i++) {
       const [z, r] = BODY[i]!
       const back = Math.max(0, -z)
-      this.spot(swaying ? wave(s.time * 3.1 + z * 3) * 0.004 : 0, curl * back * back * 1.6 + (a.brood ? 0 : 0), z, p2)
+      this.spot(swaying ? wave(s.time * 3.1 + z * 3) * 0.004 : 0, curl * back * back * 1.6, z, p2)
       if (i) {
         s.smooth.add(p1, p2, BODY[i - 1]![1] * size, r * size, coat.body)
         s.smooth.add(p1, p1, BODY[i - 1]![1] * size * 1.07, BODY[i - 1]![1] * size * 1.07, coat.band)
