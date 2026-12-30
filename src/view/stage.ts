@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { HOMES, soilAt, soilDepth } from '../game/decor.ts'
-import type { Game } from '../game/game.ts'
+import { Game } from '../game/game.ts'
 import { bodyLength } from '../game/mind.ts'
-import { adultStage } from '../game/species.ts'
+import { groupOf, adultStage, SPECIES } from '../game/species.ts'
 import type { Animal, Decor, DecorId, HomeId, SpeciesId, Tank } from '../game/types.ts'
 import { makeCreature } from './creatures/index.ts'
 import { Lens } from './lens.ts'
@@ -183,7 +183,7 @@ export class Stage {
     this.follow = a?.id ?? null
     if (!a) return
     // Long animals are tracked at the head. Keep more of their trail in view.
-    const size = bodyLength(a) * (a.species === 'millipede' ? 0.74 : 1)
+    const size = bodyLength(a) * (groupOf(a.species) === 'millipede' ? 0.74 : 1)
     this.aim.far = Math.max(0.72, this.distanceFor(size * 1.95, size * 1.62) + 0.2)
     this.faceSurface(a)
   }
@@ -256,7 +256,7 @@ export class Stage {
       if (who) {
         if (this.surface !== who.site.on + (who.site.wall ?? '')) this.faceSurface(who)
         const size = bodyLength(who)
-        const back = size * (who.species === 'snail' ? 0.33 : who.species === 'millipede' ? 0.18 : 0)
+        const back = size * (groupOf(who.species) === 'snail' ? 0.33 : groupOf(who.species) === 'millipede' ? 0.18 : 0)
         v.x += who.at[0] - who.dir[0] * back
         v.y += who.at[1] + who.up[1] * size * 0.12 - who.dir[1] * back
         v.z += who.at[2] - who.dir[2] * back
@@ -453,15 +453,18 @@ export class Stage {
     let size = 1, y = 0.1
     const limbs = [new Limbs(900, 'smooth'), new Limbs(130, 'hairy')] as const
     if (kind === 'animal') {
-      const a = this.game.make(id as SpeciesId, { id: 3, stage: adultStage(id as SpeciesId), genes: [[0, 0], [0, 0]], sex: 'f' })
-      Object.assign(a, { at: [0, soilDepth(tank), 0], dir: [0.62, 0, 0.78], act: id === 'mantis' ? 'sway' : id === 'snail' ? 'stare' : id === 'stick' ? 'sway' : 'stare' })
+      const group = groupOf(id as SpeciesId)
+      // Browsing pictures must not consume IDs or random draws in the player's game.
+      const studio = new Game({ ...this.game.s, tanks: [], pots: [] })
+      const a = studio.make(id as SpeciesId, { id: 3, stage: adultStage(id as SpeciesId), genes: [[0, 0], [0, 0]], sex: 'f' })
+      Object.assign(a, { at: [0, soilDepth(tank), 0], dir: [0.62, 0, 0.78], act: group === 'mantis' ? 'sway' : group === 'snail' ? 'stare' : group === 'stick' ? 'sway' : 'stare' })
       const c = makeCreature(a)
       scene.add(c.object, limbs[0].mesh, limbs[1].mesh)
       for (let i = 0; i < 90; i++) { for (const l of limbs) l.start(); c.update(a, { dt: 0.05, time: 1 + i * 0.05, pace: 1, smooth: limbs[0], hairy: limbs[1], tank, gaze: null, near: true }) }
       for (const l of limbs) l.finish()
-      size = bodyLength(a) * ({ millipede: 0.82, tarantula: 1.45, stick: 1.15, isopod: 1.35, scorpion: 1.1, snail: 1.25 }[id] ?? 1.3)
-      y = soilDepth(tank) + bodyLength(a) * ({ snail: 0.22, mantis: 0.16, scorpion: 0.13, jumper: 0.12 }[id] ?? 0.05)
-      if (id === 'millipede') camera.userData.x = -0.45
+      size = bodyLength(a) * ({ millipede: 0.82, tarantula: 1.45, stick: 1.15, isopod: 1.35, scorpion: 1.1, snail: 1.25 }[group as string] ?? 1.3)
+      y = soilDepth(tank) + bodyLength(a) * ({ snail: 0.22, mantis: 0.16, scorpion: 0.13, jumper: 0.12 }[group as string] ?? 0.05)
+      if (group === 'millipede') camera.userData.x = -bodyLength(a) * 0.215
     } else if (kind === 'decor') {
       const m = decorModel({ id: 2, kind: id as DecorId, x: 0, z: 0, yaw: -0.5 }, tank)
       scene.add(m)
@@ -503,5 +506,7 @@ export function tankName(t: Tank): string {
   if (t.label) return t.label
   const a = t.animals[0]
   if (!a) return t.clutches.length ? 'Eggs' : 'Empty'
-  return { isopod: 'Isopods', stick: 'Stick insects', snail: 'Snails', millipede: 'Millipedes', scorpion: 'Scorpions', jumper: a.name, tarantula: a.name, mantis: a.name }[a.species]
+  const sp = SPECIES[a.species]
+  if (a.species !== groupOf(a.species)) return sp.loner ? a.name : sp.name
+  return { isopod: 'Isopods', stick: 'Stick insects', snail: 'Snails', millipede: 'Millipedes', scorpion: 'Scorpions', jumper: a.name, tarantula: a.name, mantis: a.name }[groupOf(a.species)]
 }

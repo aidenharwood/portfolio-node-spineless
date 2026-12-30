@@ -1,10 +1,10 @@
 import type { Game } from './game.ts'
 import { between, pick } from './rng.ts'
-import { MORPH_WORTH, SPECIES, SPECIES_ORDER } from './species.ts'
+import { groupOf, NOTE_COUNT, MORPH_WORTH, SPECIES, SPECIES_ORDER } from './species.ts'
 import type { Letter, Order, SpeciesId } from './types.ts'
 
 export const RANKS: [number, string][] = [
-  [0, 'Visitor'], [3, 'Member'], [6, 'Regular'], [10, 'Tea rota'], [15, 'Committee'], [20, 'Treasurer, as nobody else would'], [30, 'Vice-president'], [40, 'President'],
+  [0, 'Visitor'], [3, 'Member'], [6, 'Regular'], [10, 'Tea rota'], [15, 'Committee'], [20, 'Treasurer, as nobody else would'], [30, 'Vice-president'], [40, 'President'], [80, 'Life member'], [NOTE_COUNT, 'Honorary curator'],
 ]
 export const rankOf = (notes: number) => RANKS.filter(([n]) => notes >= n).at(-1)![1]
 
@@ -58,8 +58,12 @@ export const STORIES: Story[] = [
     body: ['They read your piece out at my new place. In the lounge, with the big telly turned down.', 'The woman who wrote down “colleagues” asked whether stick insects count as pets. I said certainly not, they’re foliage. So that’s one on my windowsill, and nobody’s to know.', 'I’m proud of you, by the way. I should have put that at the top.', 'Maureen'],
   },
   {
+    id: 'complete', from: 'Great-aunt Maureen', title: 'The last page', when: (g) => g.noteCount >= NOTE_COUNT,
+    body: ['I turned the last page over twice to check. You’ve photographed the lot.', 'The society wants your notebook for the display cabinet. I said they could have a photocopy. You’ll want the original.', 'Love, Maureen'],
+  },
+  {
     id: 'done', from: 'Lower Wick Invertebrate Society', title: 'Madam President, Mr President, or as you prefer', when: (g) => g.noteCount >= 40,
-    body: ['It was unanimous, once Derek had been woken.', 'Nobody has ever filled the notebook. Maureen got to thirty-eight, and has asked us to say that she would have managed it if the mantis had been more cooperative.', 'The duties are light. There’s a hat.', 'The committee', 'P.S. She’s asked if she can visit on Thursday, to see Gerald. She says to tell you she’s bringing the crickets.'],
+    body: ['It was unanimous, once Derek had been woken.', 'Forty notes in the newsletter! Maureen got to thirty-eight, and has asked us to say that she would have managed it if the mantis had been more cooperative.', 'The duties are light. There’s a hat.', 'The committee', 'P.S. She’s asked if she can visit on Thursday, to see Gerald. She says to tell you she’s bringing the crickets.'],
   },
 ]
 
@@ -86,16 +90,16 @@ export const priceEach = (id: SpeciesId, morph: number) => (SPECIES[id].price / 
 
 function makeOrder(g: Game): Order | null {
   const { rng } = g
-  const known = SPECIES_ORDER.filter((id) => g.noteCount >= SPECIES[id].unlock && (has(g, id) || g.notesFor(id) > 0) && !(id === 'tarantula' && !g.flag('bred-tarantula')))
+  const known = SPECIES_ORDER.filter((id) => g.noteCount >= SPECIES[id].unlock && (has(g, id) || g.notesFor(id) > 0) && !(groupOf(id) === 'tarantula' && !g.flag('bred-tarantula')))
   if (!known.length) return null
   const id = pick(rng, known)
   const sp = SPECIES[id]
   const seen = [0, 1, 2, 3].filter((m) => g.s.morphs.includes(`${id}:${m}`))
   const morph = rng() < 0.45 ? pick(rng, seen.length ? seen : [0]) : null
-  const colony = id === 'isopod'
-  const n = colony ? pick(rng, [4, 6, 8]) : id === 'stick' ? pick(rng, [1, 2, 3]) : 1
+  const colony = groupOf(id) === 'isopod'
+  const n = colony ? pick(rng, [4, 6, 8]) : groupOf(id) === 'stick' ? pick(rng, [1, 2, 3]) : 1
   const adult = !colony && rng() < 0.3
-  const sex = !colony && !sp.clones && id !== 'snail' && rng() < 0.2 ? pick(rng, ['f', 'm'] as const) : null
+  const sex = !colony && !sp.clones && groupOf(id) !== 'snail' && rng() < 0.2 ? pick(rng, ['f', 'm'] as const) : null
   const from = pick(rng, Object.keys(SENDERS))
   const what = describe({ species: id, morph, sex, adult, n })
   const pays = Math.max(4, Math.round(priceEach(id, morph ?? 0) * n * between(rng, 1.25, 1.75) * (adult ? 1.3 : 1) * (sex ? 1.15 : 1)))

@@ -1,4 +1,5 @@
-import type { Act, Animal, DecorId, FoodId, Genes, HomeId, SpeciesId } from './types.ts'
+import { additions } from './collection.ts'
+import type { Act, Animal, DecorId, FoodId, Genes, GroupId, HomeId, SpeciesId } from './types.ts'
 
 export interface Note { act: Act; title: string; hint: string; text: string }
 
@@ -45,9 +46,9 @@ export interface Species {
 
 const spiders = ['Gladys', 'Beryl', 'Colin', 'Maud', 'Norman', 'Doris', 'Clive', 'Enid']
 
-export const SPECIES: Record<SpeciesId, Species> = {
+const originals: Record<GroupId, Species> = {
   isopod: {
-    id: 'isopod', name: 'Isopod', many: 'isopods', latin: 'Porcellio laevis',
+    id: 'isopod', name: 'Smooth isopod', many: 'smooth isopods', latin: 'Porcellio laevis',
     about: 'Woodlice with a better agent. They eat leaves, mould and everyone else’s mess, and there will soon be more of them.',
     price: 12, lot: 8, unlock: 0, humidity: [55, 82], temp: [18, 28], eats: ['leaves', 'veg'], appetite: 4,
     homes: ['tub', 'tank'], room: 36, loner: false, nocturnal: true, wants: ['cork'], digs: false, climbs: false,
@@ -62,7 +63,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
   },
   stick: {
-    id: 'stick', name: 'Stick insect', many: 'stick insects', latin: 'Carausius morosus',
+    id: 'stick', name: 'Indian stick insect', many: 'Indian stick insects', latin: 'Carausius morosus',
     about: 'Every one is female, and every one lays eggs without ever meeting a male. Feed them bramble from the lane.',
     price: 7, lot: 3, unlock: 0, humidity: [48, 76], temp: [18, 27], eats: ['bramble'], appetite: 3,
     homes: ['tower', 'tank'], room: 8, loner: false, nocturnal: true, wants: ['branch'], digs: false, climbs: true,
@@ -92,7 +93,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
   },
   jumper: {
-    id: 'jumper', name: 'Regal jumping spider', many: 'jumping spiders', latin: 'Phidippus regius',
+    id: 'jumper', name: 'Regal jumping spider', many: 'regal jumping spiders', latin: 'Phidippus regius',
     about: 'A spider that looks back. Follows your hand along the glass, and jumps on anything smaller than itself.',
     price: 22, lot: 1, unlock: 6, humidity: [42, 72], temp: [21, 29], eats: ['fly', 'cricket'], appetite: 2.6,
     homes: ['tower', 'tank', 'tub'], room: 1, loner: true, nocturnal: false, wants: ['branch'], digs: false, climbs: true,
@@ -122,7 +123,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
   },
   millipede: {
-    id: 'millipede', name: 'Giant African millipede', many: 'giant millipedes', latin: 'Archispirostreptus gigas',
+    id: 'millipede', name: 'Giant African millipede', many: 'giant African millipedes', latin: 'Archispirostreptus gigas',
     about: 'A draught excluder that eats leaves. Gentle, slow, and needs deep soil to disappear into.',
     price: 26, lot: 1, unlock: 10, humidity: [64, 88], temp: [21, 29], eats: ['leaves', 'veg'], appetite: 4,
     homes: ['tank'], room: 4, loner: false, nocturnal: true, wants: ['cork'], digs: true, climbs: false,
@@ -168,7 +169,24 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
 }
 
-export const SPECIES_ORDER: SpeciesId[] = ['isopod', 'stick', 'snail', 'jumper', 'tarantula', 'millipede', 'mantis', 'scorpion']
+export const GROUPS = Object.keys(originals) as GroupId[]
+export function groupOf(id: SpeciesId): GroupId {
+  return id in additions ? additions[id as keyof typeof additions].group : id as GroupId
+}
+
+function expand(): Record<SpeciesId, Species> {
+  const all = { ...originals } as Record<SpeciesId, Species>
+  for (const id of Object.keys(additions) as (keyof typeof additions)[]) {
+    const { group, colour, feature, ...data } = additions[id]
+    const base = originals[group]
+    const notes = base.notes.map((n, i) => i === 0 ? { ...n, title: feature, text: data.about } : n)
+    all[id] = { ...base, ...data, id, notes, morphs: [colour, 'Ember', 'Porcelain', 'Moonstone'] }
+  }
+  return all
+}
+
+export const SPECIES = expand()
+export const SPECIES_ORDER = (Object.keys(SPECIES) as SpeciesId[]).sort((a, b) => SPECIES[a].unlock - SPECIES[b].unlock)
 export const NOTE_COUNT = SPECIES_ORDER.reduce((n, id) => n + SPECIES[id].notes.length, 0)
 export const noteKey = (species: SpeciesId, act: Act) => `${species}:${act}`
 
@@ -181,14 +199,14 @@ export const morphName = (a: Pick<Animal, 'species' | 'genes'>) => SPECIES[a.spe
 
 export const isAdult = (a: Pick<Animal, 'species' | 'stage'>) => a.stage >= adultStage(a.species)
 /** A tarantula has one more size to grow into after it's grown up */
-export const adultStage = (id: SpeciesId) => SPECIES[id].stages.length - (id === 'tarantula' ? 2 : 1)
+export const adultStage = (id: SpeciesId) => SPECIES[id].stages.length - (groupOf(id) === 'tarantula' ? 2 : 1)
 /** Size against an adult */
 export function scaleOf(a: Pick<Animal, 'species' | 'stage' | 'growth' | 'sex'>): number {
   const last = SPECIES[a.species].stages.length - 1
   // Snails have no moult to wait for, so they grow a little all the time
   const stage = a.species === 'snail' ? Math.min(last, a.stage + a.growth) : a.stage
   const k = 0.34 + 0.66 * (stage / last)
-  const small = a.sex === 'm' ? { mantis: 0.62, jumper: 0.86, tarantula: 0.92 }[a.species as string] ?? 1 : 1
+  const small = a.sex === 'm' ? { mantis: 0.62, jumper: 0.86, tarantula: 0.92 }[groupOf(a.species) as string] ?? 1 : 1
   return k * (isAdult(a) ? small : 1)
 }
 

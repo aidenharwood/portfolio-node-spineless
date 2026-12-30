@@ -1,4 +1,4 @@
-import { adultStage, isAdult, SPECIES } from '../game/species.ts'
+import { groupOf, adultStage, isAdult, SPECIES } from '../game/species.ts'
 import type { Animal } from '../game/types.ts'
 
 const DOING: Record<Animal['act'], string> = {
@@ -14,9 +14,9 @@ export function doing(a: Animal): string {
 }
 export const stageName = (a: Animal) => SPECIES[a.species].stages[a.stage]!
 export function sexName(a: Animal): string {
-  if (a.species === 'snail' || SPECIES[a.species].clones) return ''
+  if (groupOf(a.species) === 'snail' || SPECIES[a.species].clones) return ''
   // Males give themselves away once they're grown, tarantulas included
-  return a.sexKnown || (isAdult(a) && a.species !== 'tarantula') || a.brood || a.riders ? { f: 'female', m: 'male' }[a.sex] : 'sex unknown'
+  return a.sexKnown || (isAdult(a) && groupOf(a.species) !== 'tarantula') || a.brood || a.riders ? { f: 'female', m: 'male' }[a.sex] : 'sex unknown'
 }
 export const range = ([lo, hi]: [number, number], unit: string) => `${lo} to ${hi}${unit}`
 export const list = (words: string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`

@@ -225,6 +225,7 @@ button.warn { background: var(--red); color: #fff; }
 #panel[data-kind=where] #panel-body { display: grid; gap: 0.9rem; justify-items: start; }
 #panel h3 { font-size: 1.1875rem; line-height: 1.25; }
 .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 1.1rem; }
+.tabs select { min-height: 2.75rem; padding: 0 0.6rem; font: inherit; color: var(--ink); background: white; border: 1px solid var(--feint); border-radius: 4px; }
 .tabs button { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 4px; background: #e2ebef; font-weight: 650; }
 .tabs [aria-current], .index [aria-current] { background: var(--ink); color: #fff; }
 .purse { margin-left: auto; font-size: 1.5rem; }
@@ -234,7 +235,7 @@ button.warn { background: var(--red); color: #fff; }
 .item.plain { grid-template-columns: 1fr; padding-top: 0.8rem; border-top: 1px solid var(--feint); }
 .thumb { background: radial-gradient(#fff, #cfe0df); border-radius: 3px; }
 .item img { display: block; width: 100%; height: auto; }
-.item.locked img { filter: brightness(0) opacity(0.4); }
+.item.locked img { filter: saturate(0.68); }
 .item p { margin-top: 0.3rem; font-size: 0.9875rem; text-wrap: pretty; }
 .item .main, .order .main, .letter .main { margin-top: 0.7rem; }
 .needs { color: var(--soft); }
@@ -252,6 +253,7 @@ button.warn { background: var(--red); color: #fff; }
 
 #panel[data-kind=notebook] #panel-body, #panel[data-kind=post] #panel-body { display: grid; grid-template-columns: 15.5rem 1fr; gap: 1.2rem 2rem; align-items: start; }
 #panel[data-kind=notebook], #panel[data-kind=post] { height: min(50rem, calc(100dvh - 1.5rem)); }
+#panel[data-kind=notebook] .index { position: relative; max-height: 64dvh; overflow-y: auto; overscroll-behavior: contain; }
 .index { display: grid; gap: 0.2rem; }
 .index button { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.35rem 0.8rem; border-radius: 4px; text-align: left; line-height: 1.25; }
 .index span { flex: none; font-weight: 700; color: var(--soft); }

@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { HOMES, soilAt, topAt } from '../../game/decor.ts'
 import { morphOf } from '../../game/species.ts'
@@ -29,7 +30,8 @@ export class Millipede extends Creature {
 
   constructor(a: Pick<Animal, 'genes' | 'species'>) {
     super()
-    this.coat = COATS[morphOf(a.genes)]!
+    const paint = palette(a)
+    this.coat = paint ? { ring: tint(paint[0]), seam: tint(paint[1]), leg: tint(paint[2]) } : COATS[morphOf(a.genes)]!
   }
 
   protected pose(a: Animal, s: Scene, dt: number) {
@@ -56,7 +58,7 @@ export class Millipede extends Creature {
 
     const curled = a.act === 'coil' || a.act === 'moult'
     this.coil = ease(this.coil, curled ? 1 : 0, dt, curled ? 3 : 1.2)
-    const r = size * 0.034
+    const r = size * (a.species === 'bumblebee' ? 0.044 : a.species === 'ivory' ? 0.039 : 0.034)
     const gap = size / RINGS
     // Tail outermost, head tucked in the middle
     let angle = 0, radius = r * 1.6
@@ -97,7 +99,8 @@ export class Millipede extends Creature {
       along.subVectors(a0, a1).normalize()
       p2.lerpVectors(p1, p2, 0.5)
       foot.copy(p2).addScaledVector(along, gap * 0.13)
-      s.smooth.add(p2, foot, thick * 1.035, thick * 1.035, coat.seam)
+      const rim = thick * (a.species === 'ivory' ? 0.99 : a.species === 'bumblebee' ? 1 : 1.035)
+      s.smooth.add(p2, foot, rim, rim, coat.seam)
       if (i < 2 || k > 0.95 || (!s.near && i % 2)) continue
       side.crossVectors(u, along).normalize()
       for (const sd of [1, -1]) for (const half of [0.2, 0.7]) {

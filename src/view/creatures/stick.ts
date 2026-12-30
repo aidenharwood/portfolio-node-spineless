@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
@@ -23,11 +24,13 @@ export class Stick extends Creature {
   constructor(a: Pick<Animal, 'species' | 'genes'>) {
     super()
     const morph = morphOf(a.genes)
-    this.coat = TWIGS[morph]!
-    const head = shared(`stick-head${morph}`, () => {
+    const paint = palette(a)
+    this.coat = paint ? { body: tint(paint[0]), band: tint(paint[1]), foot: tint(paint[2]), arm: tint(paint[2]) } : TWIGS[morph]!
+    const head = shared(`stick-head-${a.species}-${morph}`, () => {
       const s = new Sculpt()
       s.blob(0.024, 0.021, 0.034, this.coat.body, { z: 0.433, detail: 16 })
       for (const side of [-1, 1]) {
+        if (a.species === 'annam') s.tube([[side * 0.012, 0.012, 0.433], [side * 0.021, 0.046, 0.451]], 0.008, 0.001, this.coat.foot)
         s.blob(0.0085, 0.009, 0.01, '#241e15', { x: side * 0.021, y: 0.006, z: 0.443, detail: 10 })
         s.tube([[side * 0.014, 0.013, 0.431], [side * 0.012, 0.011, 0.38], [side * 0.009, 0.012, 0.332]], 0.003, 0.001, this.coat.band)
       }
@@ -64,13 +67,21 @@ export class Stick extends Creature {
     })
     this.legs.forEach((leg, i) => { if (!a.lost.includes(i)) drawLeg(leg, s.smooth, size, 0.0095, [[0.25, 0.009, i < 2 ? coat.arm : coat.body], [0.96, 0.008, coat.body], [1.04, 0.01, coat.band], [2, 0.005, coat.foot]]) })
     // The abdomen hangs a little, and curls up in the young
-    const curl = a.stage < 2 ? 0.55 : act === 'lay' ? 0.25 : 0.06
+    const spiny = a.species === 'spinyLeaf'
+    const curl = spiny ? 0.94 : a.stage < 2 ? 0.55 : act === 'lay' ? 0.25 : 0.06
     for (let i = 0; i < BODY.length; i++) {
       const [z, r] = BODY[i]!
       const back = Math.max(0, -z)
-      this.spot(swaying ? wave(s.time * 3.1 + z * 3) * 0.004 : 0, curl * back * back * 1.6, z, p2)
+      this.spot(swaying ? wave(s.time * 3.1 + z * 3) * 0.004 : 0, curl * back * back * 1.6, spiny ? z + back ** 3 * 1.55 : z, p2)
       if (i) {
-        s.smooth.add(p1, p2, BODY[i - 1]![1] * size, r * size, coat.body)
+        if (spiny && i <= 5) {
+          const width = (0.025 + 0.03 * Math.sin(i / 6 * Math.PI)) * size
+          s.smooth.add(p1, p2, width, width, coat.body)
+          for (const side of [-1, 1]) {
+            this.spot(side * 0.095, curl * back * back * 1.6 + 0.045, z + back ** 3 * 1.55 - 0.05, h)
+            s.smooth.add(p2, h, 0.026 * size, 0.002 * size, coat.band)
+          }
+        } else s.smooth.add(p1, p2, BODY[i - 1]![1] * size, r * size, coat.body)
         s.smooth.add(p1, p1, BODY[i - 1]![1] * size * 1.07, BODY[i - 1]![1] * size * 1.07, coat.band)
       }
       p1.copy(p2)

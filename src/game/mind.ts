@@ -2,7 +2,7 @@ import { huddleSpot, temperament } from './individual.ts'
 import type { Game } from './game.ts'
 import { HOMES, onWall, perches, soilAt, wallNormal, WALL_LID } from './decor.ts'
 import { between, pick } from './rng.ts'
-import { isAdult, scaleOf, SPECIES } from './species.ts'
+import { groupOf, isAdult, scaleOf, SPECIES } from './species.ts'
 import { advance, go, leapTo, settle, spot, turn, type Place } from './travel.ts'
 import type { Act, Animal, FoodItem, Prey, Tank, V3 } from './types.ts'
 import { add, dist, norm, sub } from './vec.ts'
@@ -15,7 +15,7 @@ const BRIEF = new Set<Act>(['jump', 'strike', 'lay', 'kick'])
 
 export const bodyLength = (a: Animal) => SPECIES[a.species].size * scaleOf(a)
 /** How far away it can grab something */
-const reach = (a: Animal) => bodyLength(a) * ({ jumper: 2.6, mantis: 1.15, tarantula: 1.05, scorpion: 0.95 }[a.species as string] ?? 0.6) + 0.12
+const reach = (a: Animal) => bodyLength(a) * ({ jumper: 2.6, mantis: 1.15, tarantula: 1.05, scorpion: 0.95 }[groupOf(a.species) as string] ?? 0.6) + 0.12
 
 export function begin(a: Animal, act: Act, secs: number, g: Game): void {
   a.act = act
@@ -27,7 +27,7 @@ export function begin(a: Animal, act: Act, secs: number, g: Game): void {
 
 /** Walks somewhere, then does something there */
 function goTo(a: Animal, t: Tank, to: Place, then: Act, secs: number): void {
-  go(a, t, to, GAIT[a.species])
+  go(a, t, to, GAIT[groupOf(a.species)])
   a.act = to.on === 'soil' ? 'dig' : a.act === 'climb' || to.on === 'wall' || to.on === 'lid' || to.on === 'perch' ? 'climb' : 'walk'
   a.t = 0
   a.left = 0
@@ -52,12 +52,12 @@ export function stepAnimal(a: Animal, t: Tank, g: Game, dt: number): void {
   if (a.path.length) {
     const jumping = !!a.path[0]!.jump
     const young = 0.6 + 0.4 * scaleOf(a)
-    if (advance(a, t, sp.speed * young * temperament(a).pace * (a.stress > 0.5 ? 1.7 : 1), dt, a.species === 'millipede' || a.species === 'snail' ? 1.3 : 5)) {
+    if (advance(a, t, sp.speed * young * temperament(a).pace * (a.stress > 0.5 ? 1.7 : 1), dt, groupOf(a.species) === 'millipede' || groupOf(a.species) === 'snail' ? 1.3 : 5)) {
       if (jumping) a.did = { act: 'jump', at: g.seconds }
       if (a.then) begin(a, a.then.act, a.then.secs, g)
       else begin(a, 'rest', 2, g)
     } else if (a.site.on !== 'ground' && a.act === 'walk') a.act = 'climb'
-    else if (a.species === 'isopod' && a.site.on === 'ground' && a.act !== 'dig') a.act = a.at[1] > soilAt(t, a.at[0], a.at[2]) + 0.15 ? 'climb' : 'walk'
+    else if (groupOf(a.species) === 'isopod' && a.site.on === 'ground' && a.act !== 'dig') a.act = a.at[1] > soilAt(t, a.at[0], a.at[2]) + 0.15 ? 'climb' : 'walk'
     return
   }
   if (a.act === 'eat' && !a.carry) nibble(a, t, dt)
@@ -105,7 +105,7 @@ function choose(a: Animal, t: Tank, g: Game): void {
   const branches = perches(t)
   const under = (then: Act, lo: number, hi: number) => () => {
     const cork = pick(rng, corks)
-    const spot = a.species === 'isopod' ? huddleSpot(t, cork, a.id) : undefined
+    const spot = groupOf(a.species) === 'isopod' ? huddleSpot(t, cork, a.id) : undefined
     goTo(a, t, { on: 'under', decor: cork.id, spot }, then, between(rng, lo, hi) * trait.shelter)
   }
   const perch = (then: Act, lo: number, hi: number, high = 0.35) => () => {
@@ -122,11 +122,11 @@ function choose(a: Animal, t: Tank, g: Game): void {
 
   if (a.brood && a.brood.hours <= 0) { g.lay(a, t); return }
 
-  if (HUNTERS.has(a.species) && wantsFood(a) && t.prey.length && rng() < 0.85) {
+  if (HUNTERS.has(groupOf(a.species)) && wantsFood(a) && t.prey.length && rng() < 0.85) {
     const near = t.prey.filter((p) => canCatch(a, p)).sort((p, q) => dist(p.at, a.at) - dist(q.at, a.at))[0]
     if (near) { a.target = near.id; begin(a, 'hunt', 30, g); return }
   }
-  if (!HUNTERS.has(a.species) && wantsFood(a)) {
+  if (!HUNTERS.has(groupOf(a.species)) && wantsFood(a)) {
     const item = pick(rng, t.food.filter((f) => sp.eats.includes(f.kind)).concat())
     if (item) {
       const eating = between(rng, 9, 18)
@@ -143,12 +143,12 @@ function choose(a: Animal, t: Tank, g: Game): void {
     maybe(4, stay('rest', 10, 20))
     if (sp.climbs && branches.length) maybe(2, perch('rest', 10, 20, 0.5))
   }
-  if (dish && a.species !== 'mantis' && a.species !== 'stick' && !onHigh) maybe(a.species === 'tarantula' ? 1.1 : 0.5, () => {
+  if (dish && groupOf(a.species) !== 'mantis' && groupOf(a.species) !== 'stick' && !onHigh) maybe(groupOf(a.species) === 'tarantula' ? 1.1 : 0.5, () => {
     const from = norm(sub([dish.x, 0, dish.z], [a.at[0], 0, a.at[2]])), off = 0.3 + bodyLength(a) * 0.32
     goTo(a, t, { on: 'ground', x: dish.x - from[0] * off, z: dish.z - from[2] * off }, 'drink', between(rng, 8, 16))
   })
 
-  switch (a.species) {
+  switch (groupOf(a.species)) {
     case 'isopod':
       if (corks.length) maybe(night ? 1.5 : 7, under('huddle', 14, 40))
       maybe(2.2 * lively, wander('rest', 1, 6, 1))
@@ -220,32 +220,32 @@ function choose(a: Animal, t: Tank, g: Game): void {
 
 /** Fruit flies are beneath a tarantula. Only something small, or a mantis, bothers. */
 function canCatch(a: Animal, p: Prey): boolean {
-  if (p.kind === 'cricket') return a.species !== 'mantis' && a.species !== 'jumper' ? true : a.stage >= 2
-  return a.species === 'jumper' || a.species === 'mantis' || a.stage < 2
+  if (p.kind === 'cricket') return groupOf(a.species) !== 'mantis' && groupOf(a.species) !== 'jumper' ? true : a.stage >= 2
+  return groupOf(a.species) === 'jumper' || groupOf(a.species) === 'mantis' || a.stage < 2
 }
 
 function hunt(a: Animal, t: Tank, g: Game, dt: number): void {
   const prey = t.prey.find((p) => p.id === a.target)
   a.left -= dt
-  if (!prey || a.left <= 0) { a.path = []; begin(a, a.species === 'jumper' ? 'stare' : 'rest', 3, g); return }
+  if (!prey || a.left <= 0) { a.path = []; begin(a, groupOf(a.species) === 'jumper' ? 'stare' : 'rest', 3, g); return }
   const gap = dist(prey.at, a.at)
   const want = sub(prey.at, a.at)
   if (gap < reach(a) && !a.leap) {
     a.path = []
     a.dir = turn(a.dir, want, a.up, dt * 9)
     // Lines it up first
-    if (a.t > (a.species === 'jumper' ? 1.6 : 0.9)) {
+    if (a.t > (groupOf(a.species) === 'jumper' ? 1.6 : 0.9)) {
       begin(a, 'strike', 0.32, g)
-      if (a.species === 'jumper') leapTo(a, t, prey.site.on === 'wall' ? wallPlace(t, prey.at, prey.site.wall!) : { on: 'ground', x: prey.at[0], z: prey.at[2] })
+      if (groupOf(a.species) === 'jumper') leapTo(a, t, prey.site.on === 'wall' ? wallPlace(t, prey.at, prey.site.wall!) : { on: 'ground', x: prey.at[0], z: prey.at[2] })
     }
     return
   }
   // Follows where it's gone, checking again every so often
   if (!a.path.length || (a.t % 1.2 < dt && !a.path[0]!.jump)) {
-    if (prey.site.on === 'wall' && prey.site.wall !== WALL_LID) go(a, t, wallPlace(t, prey.at, prey.site.wall!), GAIT[a.species])
-    else go(a, t, { on: 'ground', x: prey.at[0], z: prey.at[2] }, GAIT[a.species])
+    if (prey.site.on === 'wall' && prey.site.wall !== WALL_LID) go(a, t, wallPlace(t, prey.at, prey.site.wall!), GAIT[groupOf(a.species)])
+    else go(a, t, { on: 'ground', x: prey.at[0], z: prey.at[2] }, GAIT[groupOf(a.species)])
   }
-  advance(a, t, SPECIES[a.species].speed * (a.species === 'jumper' ? 0.8 : 1.25), dt)
+  advance(a, t, SPECIES[a.species].speed * (groupOf(a.species) === 'jumper' ? 0.8 : 1.25), dt)
 }
 
 function wallPlace(t: Tank, p: V3, wall: number): Place {
@@ -275,7 +275,7 @@ export function startle(a: Animal, t: Tank, g: Game): void {
   a.stress = Math.min(1, a.stress + 0.18)
   const flee = (then: Act) => { settle(a, t); const [x, z] = spot(t, g.rng); goTo(a, t, { on: 'ground', x, z }, then, 4) }
   const stay = (act: Act, secs: number) => { a.path = []; a.leap = null; a.carry = null; begin(a, act, secs, g) }
-  switch (a.species) {
+  switch (groupOf(a.species)) {
     case 'isopod': flee('huddle'); break
     case 'stick': {
       // Lets go and plays dead
@@ -299,10 +299,10 @@ export function court(m: Animal, f: Animal, t: Tank, g: Game): void {
   f.path = []
   const off = bodyLength(f) * 0.5 + bodyLength(m) * 0.45
   settle(f, t)
-  const ahead = f.species === 'millipede' ? 0 : off
+  const ahead = groupOf(f.species) === 'millipede' ? 0 : off
   const p = add(f.at, f.dir, ahead)
   m.path = []
-  const gait = GAIT[m.species]
+  const gait = GAIT[groupOf(m.species)]
   const perch = f.site.on === 'perch' && perches(t).find((q) => q.key === f.site.key)
   if (perch) go(m, t, { on: 'perch', perch, i: f.site.i! > 2 ? f.site.i! - 2 : f.site.i! + 2 }, gait)
   else if (f.site.on === 'wall' && f.site.wall === WALL_LID) go(m, t, { on: 'lid', x: p[0], z: p[2] }, gait)
@@ -338,11 +338,11 @@ export function takeToMoult(a: Animal, t: Tank, g: Game): void {
   a.leap = null
   a.carry = null
   const [x, z] = spot(t, g.rng, a.at, 0.4)
-  if (a.species === 'stick' || a.species === 'mantis') {
+  if (groupOf(a.species) === 'stick' || groupOf(a.species) === 'mantis') {
     const high = perches(t).filter((p) => p.key[0] === 'd')
     if (high.length) go(a, t, { on: 'perch', perch: pick(g.rng, high), i: 6 }, { hangs: true })
     else go(a, t, { on: 'lid', x: x * 0.5, z: z * 0.5 })
-  } else if (a.site.on !== 'ground' || a.species === 'millipede') go(a, t, { on: 'ground', x, z })
+  } else if (a.site.on !== 'ground' || groupOf(a.species) === 'millipede') go(a, t, { on: 'ground', x, z })
   a.act = 'walk'
   a.t = 0
 }

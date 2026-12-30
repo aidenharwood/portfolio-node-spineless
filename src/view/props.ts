@@ -1,3 +1,4 @@
+import { groupOf } from '../game/species.ts'
 import * as THREE from 'three'
 import { CORK, HOMES, perchPoints, soilAt, STONES } from '../game/decor.ts'
 import { makeRng } from '../game/rng.ts'
@@ -260,18 +261,18 @@ export function messModel(m: Mess): THREE.Object3D {
 export function clutchModel(c: Clutch): THREE.Object3D {
   const g = shared(`clutch-${c.species}`, () => {
     const s = new Sculpt()
-    if (c.species === 'stick') s.blob(0.022, 0.026, 0.022, '#5e4126', { y: 0.022, detail: 10 }).blob(0.009, 0.008, 0.009, '#d8b25a', { y: 0.05, detail: 8 })
-    else if (c.species === 'snail') for (let i = 0; i < 19; i++) { const a = i * 2.4, r = Math.sqrt(i / 19) * 0.13; s.blob(0.034, 0.028, 0.03, '#fbf4e0', { x: Math.cos(a) * r, y: 0.024 + (i < 7 ? 0.03 : 0), z: Math.sin(a) * r, ry: i, detail: 10 }) }
-    else if (c.species === 'mantis') s.blob(0.06, 0.055, 0.16, (n, k) => k.set('#e4cfa4').multiplyScalar(0.85 + 0.25 * Math.sin(n.z * 24)), { y: 0.05, detail: 26, bump: (n) => 0.07 * Math.sin(n.z * 24) })
-    else if (c.species === 'millipede') for (let i = 0; i < 12; i++) { const a = i * 2.4, r = Math.sqrt(i / 12) * 0.09; s.blob(0.022, 0.022, 0.022, '#f3ead2', { x: Math.cos(a) * r, y: 0.016, z: Math.sin(a) * r, detail: 8 }) }
+    if (groupOf(c.species) === 'stick') s.blob(0.022, 0.026, 0.022, '#5e4126', { y: 0.022, detail: 10 }).blob(0.009, 0.008, 0.009, '#d8b25a', { y: 0.05, detail: 8 })
+    else if (groupOf(c.species) === 'snail') for (let i = 0; i < 19; i++) { const a = i * 2.4, r = Math.sqrt(i / 19) * 0.13; s.blob(0.034, 0.028, 0.03, '#fbf4e0', { x: Math.cos(a) * r, y: 0.024 + (i < 7 ? 0.03 : 0), z: Math.sin(a) * r, ry: i, detail: 10 }) }
+    else if (groupOf(c.species) === 'mantis') s.blob(0.06, 0.055, 0.16, (n, k) => k.set('#e4cfa4').multiplyScalar(0.85 + 0.25 * Math.sin(n.z * 24)), { y: 0.05, detail: 26, bump: (n) => 0.07 * Math.sin(n.z * 24) })
+    else if (groupOf(c.species) === 'millipede') for (let i = 0; i < 12; i++) { const a = i * 2.4, r = Math.sqrt(i / 12) * 0.09; s.blob(0.022, 0.022, 0.022, '#f3ead2', { x: Math.cos(a) * r, y: 0.016, z: Math.sin(a) * r, detail: 8 }) }
     else s.blob(0.13, 0.1, 0.13, '#f2ede2', { y: 0.08, detail: 22, bump: (n) => lumps(n.x * 4, n.y * 4, n.z * 4) * 0.06 }).fuzz(0.13, 0.1, 0.13, 320, 0.05, '#ffffff', { y: 0.08, lean: 0, thick: 0.0016 })
     return s.build()
   })
-  const mesh = new THREE.Mesh(g, c.species === 'snail' || c.species === 'stick' ? shiny : matt)
+  const mesh = new THREE.Mesh(g, groupOf(c.species) === 'snail' || groupOf(c.species) === 'stick' ? shiny : matt)
   mesh.castShadow = mesh.receiveShadow = true
   mesh.position.set(...c.at)
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...c.up))
-  if (c.species === 'jumper') mesh.scale.setScalar(0.6)
+  if (groupOf(c.species) === 'jumper') mesh.scale.setScalar(0.6)
   return mesh
 }
 

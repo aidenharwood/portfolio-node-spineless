@@ -1,6 +1,6 @@
 import { DECOR } from '../src/game/decor.ts'
 import { Game } from '../src/game/game.ts'
-import { SPECIES } from '../src/game/species.ts'
+import { groupOf, SPECIES } from '../src/game/species.ts'
 import type { DecorId, SpeciesId, State, Tank } from '../src/game/types.ts'
 
 /** A game with an empty shelf, plenty of money and the same luck every time */
@@ -30,7 +30,7 @@ export function tend(g: Game, t: Tank) {
   const kind = t.animals[0]?.species
   if (!kind) return
   for (const food of SPECIES[kind].eats) {
-    if (food === 'cricket' && kind === 'mantis') continue
+    if (food === 'cricket' && groupOf(kind) === 'mantis') continue
     if (food === 'cricket' && t.animals.some((a) => a.moult)) { t.prey = t.prey.filter((p) => p.kind !== 'cricket'); continue }
     const there = food === 'cricket' || food === 'fly' ? t.prey.filter((p) => p.kind === food).length : t.food.filter((f) => f.kind === food).length
     if (there < 2) { g.s.food[food] = 9; g.feed(t, food, (g.rng() - 0.5) * 2, (g.rng() - 0.5) * 1.4) }

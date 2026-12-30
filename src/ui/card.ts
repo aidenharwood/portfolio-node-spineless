@@ -2,7 +2,7 @@ import { temperament } from '../game/individual.ts'
 import { roomFor } from '../game/care.ts'
 import { GROUNDS, HOMES } from '../game/decor.ts'
 import { SPRINGTAILS_PRICE, TIMER_PRICE, type Game } from '../game/game.ts'
-import { isAdult, morphName, morphOf, SPECIES } from '../game/species.ts'
+import { groupOf, isAdult, morphName, morphOf, SPECIES } from '../game/species.ts'
 import type { Animal, GroundId, Tank } from '../game/types.ts'
 import { button, el, money } from './dom.ts'
 import { doing, sexName, stageName } from './words.ts'
@@ -28,7 +28,7 @@ export class Card {
     const t = this.tank
     if (!t) return
     // Rebuilt only when who or what is in it changes, so typing a name isn't interrupted
-    const key = [t.id, t.home, t.ground, t.deep, t.heat, t.vent, t.springtails, t.timer, this.selling, this.open, this.doings.following(), ...t.animals.map((a) => (a.species === 'isopod' ? `${morphOf(a.genes)}${isAdult(a)}` : `${a.id}.${a.stage}.${sexName(a)}`))].join()
+    const key = [t.id, t.home, t.ground, t.deep, t.heat, t.vent, t.springtails, t.timer, this.selling, this.open, this.doings.following(), ...t.animals.map((a) => (groupOf(a.species) === 'isopod' ? `${morphOf(a.genes)}${isAdult(a)}` : `${a.id}.${a.stage}.${sexName(a)}`))].join()
     const typing = this.node.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement
     if (key !== this.key && !typing) { this.key = key; this.build(t) }
     for (const run of this.parts) run()
@@ -52,7 +52,7 @@ export class Card {
       this.choice('Vents', ['Shut', 'Half', 'Open'], t.vent, (n) => { t.vent = n as Tank['vent'] }),
       this.gauge('Warmth', '°', () => t.temp, 14, 34, sp?.temp),
       this.choice('Heat mat', ['Off', 'Low', 'Mid', 'High'], t.heat, (n) => { t.heat = n as Tank['heat'] }),
-      kind === 'isopod' ? this.colony(t) : this.residents(t),
+      groupOf(kind) === 'isopod' ? this.colony(t, kind!) : this.residents(t),
       this.setup(t),
     )
     if (!t.animals.length && !t.clutches.length) this.node.append(el('div', 'empty', el('p', {}, 'Nobody lives here yet.'), button('Open the catalogue', doings.shop, { class: 'main' })))
@@ -95,7 +95,7 @@ export class Card {
   }
 
   /** Too many to list, so they're counted by colour */
-  private colony(t: Tank) {
+  private colony(t: Tank, species: Animal['species']) {
     const { game, doings } = this
     const rows = el('ul', 'residents')
     for (const m of [0, 1, 2, 3]) {
@@ -115,10 +115,10 @@ export class Card {
         return grown.filter((a) => (keep[a.sex] > 0 ? (keep[a.sex]--, false) : true)).slice(0, 5)
       }
       this.parts.push(() => { count.textContent = String(all().length); const s = spares(); sell.textContent = s.length ? `Sell ${s.length} for ${money(game.worthAll(s))}` : 'None to spare'; sell.disabled = !s.length })
-      rows.append(el('li', 'colour', count, el('span', {}, SPECIES.isopod.morphs[m]!), sell))
+      rows.append(el('li', 'colour', count, el('span', {}, SPECIES[species].morphs[m]!), sell))
     }
     const words = el('p', 'latin')
-    this.parts.push(() => { const babies = t.animals.filter((a) => a.stage === 0).length, due = t.animals.filter((a) => a.brood).length; words.textContent = `${t.animals.length} of about ${roomFor(t, 'isopod')}. ${babies ? `${babies} newborn. ` : ''}${due ? `${due} carrying.` : ''}` })
+    this.parts.push(() => { const babies = t.animals.filter((a) => a.stage === 0).length, due = t.animals.filter((a) => a.brood).length; words.textContent = `${t.animals.length} of about ${roomFor(t, species)}. ${babies ? `${babies} newborn. ` : ''}${due ? `${due} carrying.` : ''}` })
     const selected = t.animals.find(a => a.id === doings.following())
     if (!selected) return el('div', {}, rows, words)
     const input = el('input', { class: 'name', maxlength: '16', value: selected.name, 'aria-label': 'Woodlouse name', spellcheck: 'false' })

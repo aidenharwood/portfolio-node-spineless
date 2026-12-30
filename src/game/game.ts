@@ -4,7 +4,7 @@ import { DECOR, fitDecor, HOMES, inside, soilAt, topAt } from './decor.ts'
 import { begin, bodyLength, startle, stepAnimal, stepPrey } from './mind.ts'
 import { priceEach, sortPost } from './post.ts'
 import { makeRng, pick, type Rng } from './rng.ts'
-import { adultStage, FOODS, isAdult, morphOf, noteKey, SPECIES, SPECIES_ORDER } from './species.ts'
+import { groupOf, adultStage, FOODS, isAdult, morphOf, noteKey, SPECIES, SPECIES_ORDER } from './species.ts'
 import { go, leapTo, settle, spot } from './travel.ts'
 import type { Animal, Decor, DecorId, FoodId, GameEvent, Genes, GroundId, HomeId, Mess, Order, Photo, SpeciesId, State, Tank, V3 } from './types.ts'
 
@@ -33,10 +33,10 @@ export class Game {
     else {
       // Old colonies shared both a placeholder name and the exact centre of their hide.
       for (const a of this.all()) {
-        if (a.species === 'isopod' && a.name === 'Woodlouse') a.name = woodlouseName(a.id)
+        if (groupOf(a.species) === 'isopod' && a.name === 'Woodlouse') a.name = woodlouseName(a.id)
       }
       for (const t of this.s.tanks) for (const a of t.animals) {
-        if (a.species !== 'isopod' || a.site.on !== 'under' || a.path.length) continue
+        if (groupOf(a.species) !== 'isopod' || a.site.on !== 'under' || a.path.length) continue
         const cork = t.decor.find(d => 'd' + d.id === a.site.key)
         if (!cork || Math.hypot(a.at[0] - cork.x, a.at[2] - cork.z) > 0.001) continue
         const [x, z] = huddleSpot(t, cork, a.id)
@@ -131,11 +131,11 @@ export class Game {
     const copy = () => (rng() < 0.2 ? 1 : 0)
     const used = new Set(this.all().map((a) => a.name))
     const names = sp.names.filter((n) => !used.has(n))
-    const name = species === 'isopod' ? woodlouseName(this.s.nextId) : names.length ? pick(rng, names) : `${pick(rng, sp.names)} ${this.s.nextId}`
+    const name = groupOf(species) === 'isopod' ? woodlouseName(this.s.nextId) : names.length ? pick(rng, names) : `${pick(rng, sp.names)} ${this.s.nextId}`
     const sex = over.sex ?? (sp.clones ? 'f' : rng() < 0.55 ? 'f' : 'm')
-    const span = sp.lives * (0.85 + rng() * 0.3) * (species === 'tarantula' && sex === 'm' ? 0.4 : 1)
+    const span = sp.lives * (0.85 + rng() * 0.3) * (groupOf(species) === 'tarantula' && sex === 'm' ? 0.4 : 1)
     return {
-      id: this.id(), species, name, sex, sexKnown: sp.clones || species === 'snail', genes: [[copy(), 0], [copy(), 0]], stage: 1, growth: rng() * 0.4, fed: 0.6, health: 0.95, stress: 0,
+      id: this.id(), species, name, sex, sexKnown: sp.clones || groupOf(species) === 'snail', genes: [[copy(), 0], [copy(), 0]], stage: 1, growth: rng() * 0.4, fed: 0.6, health: 0.95, stress: 0,
       age: 0, span, moult: null, lost: [], brood: null, riders: null,
       act: 'rest', t: 0, left: 2 + rng() * 4, then: null, target: null, carry: null, did: null,
       at: [0, 0, 0], up: [0, 1, 0], dir: [0, 0, 1], site: { on: 'ground' }, path: [], leap: null, ...over,
@@ -212,7 +212,7 @@ export class Game {
       settle(m, t)
       if ('act' in m && m.act !== 'moult' && (before !== m.site.on || m.act === 'walk' || m.act === 'climb')) begin(m, 'rest', 1 + this.rng() * 3, this)
     }
-    for (const c of t.clutches) if (c.species !== 'mantis' && c.species !== 'jumper') c.at[1] = topAt(t, c.at[0], c.at[2])
+    for (const c of t.clutches) if (groupOf(c.species) !== 'mantis' && groupOf(c.species) !== 'jumper') c.at[1] = topAt(t, c.at[0], c.at[2])
   }
 
   addDecor(t: Tank, kind: DecorId, x: number, z: number): Decor | string {
@@ -237,37 +237,37 @@ export class Game {
     const [x, z] = at ? inside(t, at[0], at[2], 0.12) : spot(t, this.rng)
     t.mess.push({ id: this.id(), kind, at: [x, topAt(t, x, z), z], yaw: this.rng() * 6.28, size: 0.7 + this.rng() * 0.6, of })
   }
-  dirty(t: Tank, a: Animal) { if (a.species !== 'isopod') this.mess(t, a.carry ? 'scraps' : 'poo', a.at) }
+  dirty(t: Tank, a: Animal) { if (groupOf(a.species) !== 'isopod') this.mess(t, a.carry ? 'scraps' : 'poo', a.at) }
 
   /** She's due. Scorpions and isopods have live young, the rest lay. */
   lay(a: Animal, t: Tank) {
     const young = a.brood!.young
-    if (a.site.on !== 'ground' && (a.species === 'snail' || a.species === 'tarantula' || a.species === 'millipede')) {
+    if (a.site.on !== 'ground' && (groupOf(a.species) === 'snail' || groupOf(a.species) === 'tarantula' || groupOf(a.species) === 'millipede')) {
       go(a, t, { on: 'ground', x: a.at[0] * 0.7, z: a.at[2] * 0.7 })
       a.act = 'climb'
       return
     }
     a.brood = null
-    a.fed = Math.min(a.fed, a.species === 'isopod' || a.species === 'stick' ? 1 : 0.3)
-    if (a.species === 'scorpion') {
+    a.fed = Math.min(a.fed, groupOf(a.species) === 'isopod' || groupOf(a.species) === 'stick' ? 1 : 0.3)
+    if (groupOf(a.species) === 'scorpion') {
       a.riders = { hours: 46, young }
       begin(a, 'rest', 20, this)
       this.emit({ k: 'moment', tank: t.id, animal: a.id, text: `${a.name} has young, and they’re all on her back.` })
       return
     }
-    if (a.species === 'isopod') { begin(a, 'rest', 10, this); this.born('isopod', young, t, a.at); return }
-    begin(a, 'lay', a.species === 'stick' ? 3 : 16, this)
-    const falls = a.species === 'stick' || a.species === 'millipede' || a.species === 'snail' || a.species === 'tarantula'
-    const back = a.species === 'stick' ? 0 : -bodyLength(a) * 0.5
+    if (groupOf(a.species) === 'isopod') { begin(a, 'rest', 10, this); this.born(a.species, young, t, a.at); return }
+    begin(a, 'lay', groupOf(a.species) === 'stick' ? 3 : 16, this)
+    const falls = groupOf(a.species) === 'stick' || groupOf(a.species) === 'millipede' || groupOf(a.species) === 'snail' || groupOf(a.species) === 'tarantula'
+    const back = groupOf(a.species) === 'stick' ? 0 : -bodyLength(a) * 0.5
     const [x, z] = inside(t, a.at[0] + a.dir[0] * back, a.at[2] + a.dir[2] * back)
     const at: V3 = falls ? [x, topAt(t, x, z), z] : [a.at[0] - a.dir[0] * bodyLength(a) * 0.5, a.at[1] - a.dir[1] * bodyLength(a) * 0.5, a.at[2] - a.dir[2] * bodyLength(a) * 0.5]
-    t.clutches.push({ id: this.id(), species: a.species, at, up: falls ? [0, 1, 0] : [...a.up], hours: a.species === 'stick' ? 60 : 46, young })
-    if (a.species !== 'stick') this.emit({ k: 'moment', tank: t.id, animal: a.id, text: `${a.name} is laying.` })
+    t.clutches.push({ id: this.id(), species: a.species, at, up: falls ? [0, 1, 0] : [...a.up], hours: groupOf(a.species) === 'stick' ? 60 : 46, young })
+    if (groupOf(a.species) !== 'stick') this.emit({ k: 'moment', tank: t.id, animal: a.id, text: `${a.name} is laying.` })
   }
 
   born(species: SpeciesId, young: Genes[], t: Tank, at: V3) {
     const sp = SPECIES[species]
-    if (species === 'tarantula') this.raise('bred-tarantula')
+    if (groupOf(species) === 'tarantula') this.raise('bred-tarantula')
     this.raise(`bred-${species}`)
     let stayed = 0, potted = 0, sent = 0
     const sameKind = !t.animals.length || t.animals[0]!.species === species
@@ -277,7 +277,7 @@ export class Game {
       else if (this.s.pots.length < POTS) { this.s.pots.push(a); this.notice(a); potted++ }
       else { this.s.money += 1; sent++ }
     }
-    if (species === 'isopod') return
+    if (groupOf(species) === 'isopod') return
     this.emit({ k: 'sound', name: 'hatch' })
     const parts = [
       stayed ? `${stayed} in the tank` : '',
@@ -290,7 +290,7 @@ export class Game {
   mated(a: Animal, t: Tank) {
     if (a.sex !== 'f' || !SPECIES[a.species].loner) return
     const him = t.animals.find((x) => x !== a && x.sex === 'm')
-    const risk = { jumper: 0.25, mantis: 0.45, tarantula: 0.2 }[a.species as string] ?? 0
+    const risk = { jumper: 0.25, mantis: 0.45, tarantula: 0.2 }[groupOf(a.species) as string] ?? 0
     if (him && this.rng() < risk * (a.fed < 0.65 ? 1.6 : 0.5)) this.eaten(him, a, t)
     else if (him) this.emit({ k: 'say', tank: t.id, text: `That went well. Move ${him.name} out before ${a.name} gets hungry.` })
   }
@@ -306,7 +306,7 @@ export class Game {
 
   lost(a: Animal, t: Tank, why?: Issue) {
     t.animals.splice(t.animals.indexOf(a), 1)
-    if (a.species === 'isopod') return
+    if (groupOf(a.species) === 'isopod') return
     this.raise('first-loss')
     const days = Math.max(1, Math.round(a.age))
     this.emit({ k: 'say', tank: t.id, text: why ? `${a.name} has died. The card said: ${why.text.toLowerCase()}.` : `${a.name} has died of old age, at ${days} days. That’s a good long run for ${/^[aeiou]/i.test(SPECIES[a.species].name) ? 'an' : 'a'} ${SPECIES[a.species].name.toLowerCase()}.` })
@@ -352,7 +352,7 @@ export class Game {
     this.s.money -= sp.price
     this.emit({ k: 'sound', name: 'cash' })
     for (let i = 0; i < sp.lot; i++) {
-      const stage = species === 'isopod' ? 1 + (i % 2) : 1
+      const stage = groupOf(species) === 'isopod' ? 1 + (i % 2) : 1
       const a = this.make(species, { stage, sex: sp.lot > 1 && !sp.clones ? (i % 2 ? 'm' : 'f') : undefined })
       a.sex ??= this.rng() < 0.55 ? 'f' : 'm'
       this.settleIn(a, to)
@@ -361,7 +361,7 @@ export class Game {
   }
   private settleIn(a: Animal, to: Tank | 'pots') {
     if (to === 'pots') { this.s.pots.push(a); this.notice(a); return }
-    if (!to.label && a.species !== 'isopod') to.label = SPECIES[a.species].loner ? a.name : ''
+    if (!to.label && groupOf(a.species) !== 'isopod') to.label = SPECIES[a.species].loner ? a.name : ''
     this.place(a, to)
   }
 
@@ -448,14 +448,14 @@ export class Game {
   }
 
   private shows(a: Animal, act: string, here: Animal[], t: Tank, uv: boolean): boolean {
-    if (a.species === 'scorpion' && act === 'stare') return uv && this.night
-    if (a.species === 'scorpion' && act === 'hide') return !!a.riders
-    if (a.species === 'isopod' && act === 'court') return a.stage === 0
-    if (a.species === 'isopod' && act === 'eat') return here.filter((x) => x.act === 'eat').length >= 3 && t.food.length > 0
-    if (a.species === 'isopod' && act === 'huddle') return here.filter((x) => x.act === 'huddle').length >= 2
-    if (a.species === 'snail' && act === 'climb') return a.site.on === 'wall'
-    if (a.species === 'jumper' && act === 'stare') return a.act === 'stare' || a.act === 'rest'
-    if (a.species === 'millipede' && act === 'walk') return a.path.length > 0 && a.site.on === 'ground'
+    if (groupOf(a.species) === 'scorpion' && act === 'stare') return uv && this.night
+    if (groupOf(a.species) === 'scorpion' && act === 'hide') return !!a.riders
+    if (groupOf(a.species) === 'isopod' && act === 'court') return a.stage === 0
+    if (groupOf(a.species) === 'isopod' && act === 'eat') return here.filter((x) => x.act === 'eat').length >= 3 && t.food.length > 0
+    if (groupOf(a.species) === 'isopod' && act === 'huddle') return here.filter((x) => x.act === 'huddle').length >= 2
+    if (groupOf(a.species) === 'snail' && act === 'climb') return a.site.on === 'wall'
+    if (groupOf(a.species) === 'jumper' && act === 'stare') return a.act === 'stare' || a.act === 'rest'
+    if (groupOf(a.species) === 'millipede' && act === 'walk') return a.path.length > 0 && a.site.on === 'ground'
     if (a.did?.act === act && this.seconds - a.did.at < 3) return true
     // The meal is proof enough of the catch
     if (act === 'strike' && a.act === 'eat' && a.carry && a.t < 6) return true

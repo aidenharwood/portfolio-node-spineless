@@ -1,6 +1,7 @@
 export type V3 = [number, number, number]
 
-export type SpeciesId = 'isopod' | 'stick' | 'snail' | 'jumper' | 'tarantula' | 'millipede' | 'mantis' | 'scorpion'
+export type SpeciesId = GroupId | keyof typeof import('./collection.ts').additions
+export type GroupId = 'isopod' | 'stick' | 'snail' | 'jumper' | 'tarantula' | 'millipede' | 'mantis' | 'scorpion'
 export type FoodId = 'cricket' | 'fly' | 'veg' | 'leaves' | 'bramble'
 export type DecorId = 'cork' | 'branch' | 'moss' | 'fern' | 'dish' | 'stones' | 'ivy' | 'mushroom' | 'skull' | 'castle' | 'deckchair' | 'gnome'
 export type HomeId = 'tub' | 'tank' | 'tower'

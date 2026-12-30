@@ -1,3 +1,4 @@
+import { palette } from './colour.ts'
 import * as THREE from 'three'
 import { isAdult, morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
@@ -28,11 +29,12 @@ export class Mantis extends Creature {
   constructor(a: Pick<Animal, 'species' | 'genes'>) {
     super()
     const morph = morphOf(a.genes)
-    const c = PETALS[morph]!
+    const paint = palette(a)
+    const c = paint ? { body: paint[0], deep: paint[1], limb: paint[2], eye: paint[2], mark: paint[1] } : PETALS[morph]!
     this.limb = tint(c.limb)
     this.deep = tint(c.deep)
     const part = (name: string, make: (s: Sculpt) => void) => {
-      const m = new THREE.Mesh(shared(`mantis${morph}${name}`, () => { const s = new Sculpt(); make(s); return s.build() }), finish('petal'))
+      const m = new THREE.Mesh(shared(`${a.species}-${morph}${name}`, () => { const s = new Sculpt(); make(s); return s.build() }), finish('petal'))
       m.castShadow = m.receiveShadow = true
       return m
     }
@@ -64,6 +66,10 @@ export class Mantis extends Creature {
     this.object.add(this.wings)
     const eyes = tint(c.eye)
     this.head.add(part('head', (s) => {
+      if (a.species === 'ghost') {
+        s.tube([[0, 0.028, 0], [-0.023, 0.102, 0], [0.015, 0.162, -0.02]], 0.028, 0.004, c.mark)
+        s.blob(0.035, 0.054, 0.008, c.body, { y: 0.104, x: -0.012, rz: -0.45 })
+      }
       s.blob(0.062, 0.055, 0.036, (_, out) => out.copy(pale), { detail: 24, warp: (n, p) => { p.x *= 1 + 0.51 * n.y } }).blob(0.022, 0.034, 0.022, (_, out) => out.copy(pink), { y: -0.045, z: 0.012, detail: 10 })
       for (const side of [1, -1]) s.blob(0.03, 0.052, 0.034, (n, out) => { out.copy(eyes).lerp(pale, Math.max(0, n.y) * 0.5); if (Math.hypot(n.x * side - 0.25, n.y - 0.1) < 0.26 && n.z > 0) out.copy(PUPIL) }, { x: side * 0.062, y: 0.02, z: 0.004, rz: side * -0.42, detail: 32 })
     }))
@@ -135,9 +141,10 @@ export class Mantis extends Creature {
     this.legs.forEach((leg, i) => {
       const petal = this.petals[i]!
       const gone = a.lost.includes(i + 2)
-      petal.visible = !gone
+      petal.visible = !gone && a.species !== 'asian'
       if (gone) return
       drawLeg(leg, s.smooth, size, 0.016, [[1, 0.013, limb], [1.6, 0.009, limb], [2, 0.006, deep]])
+      if (!petal.visible) return
       if (!petal.parent && this.object.parent) this.object.parent.add(petal)
       leg.at(0.6, p1)
       up.setFromMatrixColumn(this.frame, 1)

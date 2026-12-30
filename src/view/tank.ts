@@ -1,6 +1,7 @@
+import { groupOf } from '../game/species.ts'
 import * as THREE from 'three'
 import { HOMES, soilAt, soilDepth } from '../game/decor.ts'
-import type { Animal, Tank } from '../game/types.ts'
+import type { Animal, SpeciesId, Tank } from '../game/types.ts'
 import { bodyLength } from '../game/mind.ts'
 import { makeCreature, Spider } from './creatures/index.ts'
 import type { Creature, Scene } from './creatures/creature.ts'
@@ -266,13 +267,13 @@ export class TankView {
     this.smooth.finish()
     this.hairy.finish()
 
-    const spun = t.hammock && t.animals.some((a) => a.species === 'jumper')
+    const spun = t.hammock && t.animals.some((a) => groupOf(a.species) === 'jumper')
     this.web.visible = !!spun
     if (spun) this.web.position.set(...t.hammock!)
     this.fall(s.dt)
   }
 
-  private spidery(id?: string) { return id === 'tarantula' || id === 'jumper' }
+  private spidery(id?: SpeciesId) { return !!id && (groupOf(id) === 'tarantula' || groupOf(id) === 'jumper') }
 
   creature(id: number) { return this.creatures.get(id) }
   decorModels() { return this.decor.models() }
