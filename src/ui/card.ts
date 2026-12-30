@@ -1,3 +1,4 @@
+import { temperament } from '../game/individual.ts'
 import { roomFor } from '../game/care.ts'
 import { GROUNDS, HOMES } from '../game/decor.ts'
 import { SPRINGTAILS_PRICE, TIMER_PRICE, type Game } from '../game/game.ts'
@@ -79,7 +80,7 @@ export class Card {
       this.parts.push(() => { const d = doing(a); if (status.textContent !== d) status.textContent = d; fed.style.width = `${a.fed * 100}%`; well.style.width = `${a.health * 100}%`; well.classList.toggle('low', a.health < 0.45); fed.classList.toggle('low', a.fed < 0.25) })
       const name = el('input', { class: 'name', maxlength: '16', value: a.name, 'aria-label': 'Name', spellcheck: 'false' })
       name.addEventListener('input', () => { if (name.value.trim()) a.name = name.value.trim() })
-      const facts = [stageName(a), morphOf(a.genes) ? morphName(a).toLowerCase() : '', sexName(a), a.lost.length ? `${a.lost.length === 1 ? 'one leg' : `${a.lost.length} legs`} short` : ''].filter(Boolean).join(', ')
+      const facts = [temperament(a).name, stageName(a), morphOf(a.genes) ? morphName(a).toLowerCase() : '', sexName(a), a.lost.length ? `${a.lost.length === 1 ? 'one leg' : `${a.lost.length} legs`} short` : ''].filter(Boolean).join(', ')
       const following = doings.following() === a.id
       box.append(el('li', following ? 'following' : '',
         t.animals.length > 1 || !SPECIES[a.species].loner ? name : null,
@@ -118,7 +119,13 @@ export class Card {
     }
     const words = el('p', 'latin')
     this.parts.push(() => { const babies = t.animals.filter((a) => a.stage === 0).length, due = t.animals.filter((a) => a.brood).length; words.textContent = `${t.animals.length} of about ${roomFor(t, 'isopod')}. ${babies ? `${babies} newborn. ` : ''}${due ? `${due} carrying.` : ''}` })
-    return el('div', {}, rows, words)
+    const selected = t.animals.find(a => a.id === doings.following())
+    if (!selected) return el('div', {}, rows, words)
+    const input = el('input', { class: 'name', maxlength: '16', value: selected.name, 'aria-label': 'Woodlouse name', spellcheck: 'false' })
+    input.addEventListener('input', () => { if (input.value.trim()) selected.name = input.value.trim() })
+    const details = el('p')
+    this.parts.push(() => { details.textContent = [temperament(selected).name, stageName(selected), sexName(selected), doing(selected)].join(' · ') })
+    return el('div', {}, el('ul', 'residents', el('li', 'following', input, details)), rows, words)
   }
 
   private setup(t: Tank) {

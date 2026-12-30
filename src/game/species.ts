@@ -54,7 +54,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
     stages: ['Manca', 'Juvenile', 'Adult'], moultDays: 1.6, adultMoultDays: 4, lives: 34, size: 0.27, speed: 0.22, litter: 6, clones: false,
     morphs: ['Wild grey', 'Orange', 'Dairy cow', 'Orange creamsicle'], names: ['Woodlouse'],
     notes: [
-      { act: 'huddle', title: 'Under the bark', hint: 'They spend the day in a heap. Have a look round the cork.', text: 'They breathe through gills, so they pile up together to stop drying out. It isn’t affection, but it looks like it.' },
+      { act: 'huddle', title: 'Under the bark', hint: 'They spend the day in a heap. Choose Watch, then Lift cork to see them.', text: 'They breathe through gills, so they pile up together to stop drying out. It isn’t affection, but it looks like it.' },
       { act: 'eat', title: 'Dinner party', hint: 'Give them a slice of cucumber.', text: 'One finds it, and within the hour everyone has. They’ll eat the leaves they live on, too.' },
       { act: 'climb', title: 'Mountaineering', hint: 'A bold one goes over the cork instead of under it.', text: 'No reason for it that I can see. Up one side, a look about, down the other.' },
       { act: 'moult', title: 'Half and half', hint: 'Look for one that’s pale at one end.', text: 'They moult in two halves, back end first, front a day later. In between they look like they’ve borrowed someone’s trousers.' },

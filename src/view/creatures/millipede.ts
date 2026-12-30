@@ -92,7 +92,7 @@ export class Millipede extends Creature {
       p1.copy(a0).addScaledVector(u, r * 1.35)
       p2.copy(a1).addScaledVector(u, r * 1.35)
       const deep = p1.y < soilAt(tank, p1.x, p1.z) - r * 1.6
-      if (deep) continue
+      if (deep && !s.below) continue
       s.smooth.add(p1, p2, thick, thick * 0.93, this.ring)
       along.subVectors(a0, a1).normalize()
       p2.lerpVectors(p1, p2, 0.5)

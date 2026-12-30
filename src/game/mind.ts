@@ -1,3 +1,4 @@
+import { huddleSpot, temperament } from './individual.ts'
 import type { Game } from './game.ts'
 import { HOMES, onWall, perches, soilAt, wallNormal, WALL_LID } from './decor.ts'
 import { between, pick } from './rng.ts'
@@ -51,7 +52,7 @@ export function stepAnimal(a: Animal, t: Tank, g: Game, dt: number): void {
   if (a.path.length) {
     const jumping = !!a.path[0]!.jump
     const young = 0.6 + 0.4 * scaleOf(a)
-    if (advance(a, t, sp.speed * young * (a.stress > 0.5 ? 1.7 : 1), dt, a.species === 'millipede' || a.species === 'snail' ? 1.3 : 5)) {
+    if (advance(a, t, sp.speed * young * temperament(a).pace * (a.stress > 0.5 ? 1.7 : 1), dt, a.species === 'millipede' || a.species === 'snail' ? 1.3 : 5)) {
       if (jumping) a.did = { act: 'jump', at: g.seconds }
       if (a.then) begin(a, a.then.act, a.then.secs, g)
       else begin(a, 'rest', 2, g)
@@ -86,10 +87,14 @@ function choose(a: Animal, t: Tank, g: Game): void {
   const { rng } = g
   const sp = SPECIES[a.species]
   const night = g.night
+  const trait = temperament(a)
   const lively = sp.nocturnal === night ? 1 : 0.4
   const options: [number, () => void][] = []
   const maybe = (weight: number, run: () => void) => { if (weight > 0) options.push([weight, run]) }
-  const stay = (act: Act, lo: number, hi: number) => () => begin(a, act, between(rng, lo, hi), g)
+  const stay = (act: Act, lo: number, hi: number) => () => {
+    const idle = act === 'still' || act === 'rest' || act === 'stare' || act === 'sway'
+    begin(a, act, between(rng, lo, hi) * (idle ? trait.pause : 1), g)
+  }
   const wander = (then: Act, lo: number, hi: number, range = 9) => () => {
     const [x, z] = spot(t, rng, a.at, range)
     goTo(a, t, { on: 'ground', x, z }, then, between(rng, lo, hi))
@@ -98,7 +103,11 @@ function choose(a: Animal, t: Tank, g: Game): void {
   const corks = t.decor.filter((q) => q.kind === 'cork')
   const dish = t.decor.find((q) => q.kind === 'dish')
   const branches = perches(t)
-  const under = (then: Act, lo: number, hi: number) => () => goTo(a, t, { on: 'under', decor: pick(rng, corks).id }, then, between(rng, lo, hi))
+  const under = (then: Act, lo: number, hi: number) => () => {
+    const cork = pick(rng, corks)
+    const spot = a.species === 'isopod' ? huddleSpot(t, cork, a.id) : undefined
+    goTo(a, t, { on: 'under', decor: cork.id, spot }, then, between(rng, lo, hi) * trait.shelter)
+  }
   const perch = (then: Act, lo: number, hi: number, high = 0.35) => () => {
     const p = pick(rng, branches)
     goTo(a, t, { on: 'perch', perch: p, i: Math.floor(between(rng, high * p.pts.length, p.pts.length - 2.01)) }, then, between(rng, lo, hi))

@@ -17,11 +17,17 @@ const LEGS = COATS.map((c) => tint(c.leg))
 /** Seven plates over the body, then six small ones over the tail. `pattern` moves the patches about. */
 function model(morph: number, pattern: number, half: boolean) {
   const c = COATS[morph]!
-  return shared(`isopod${morph}${c.patch ? pattern : 0}${half}`, () => {
+  return shared(`isopod${morph}${pattern}${half}`, () => {
     const s = new Sculpt()
     const plate = tint(c.plate), edge = tint(c.edge), patch = c.patch ? tint(c.patch) : null, white = tint('#fbf6ec')
     const colour = (z: number) => (n: THREE.Vector3, out: THREE.Color) => {
       out.copy(plate)
+      if (!patch) {
+        const stripe = Math.abs(n.x) - (0.28 + pattern * 0.073)
+        const flecks = lumps(n.x * 5, pattern * 1.6, z * 13)
+        out.multiplyScalar(0.76 + pattern * 0.12)
+        if (Math.abs(stripe) < 0.108 && flecks > -0.25) out.lerp(edge, 0.85)
+      }
       if (patch && lumps(n.x * 1.9 + pattern * 3.1, pattern * 2.2 + n.y, z * 9 + n.z * 0.7) > 0.12) out.copy(patch)
       out.lerp(edge, THREE.MathUtils.smoothstep(Math.abs(n.x), 0.82, 1) * 0.7 + Math.max(0, -n.z - 0.6) * 0.8)
       const fleck = lumps(n.x * 12, n.z * 5, z * 26)
