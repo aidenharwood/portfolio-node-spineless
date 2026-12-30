@@ -1,0 +1,28 @@
+{
+  "name": "spineless",
+  "version": "0.1.0",
+  "description": "An invertebrate keeping simulator for the browser.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@fontsource-variable/grandstander": "^6.0.2",
+    "@fontsource-variable/shantell-sans": "^6.0.2",
+    "@fontsource/darumadrop-one": "^6.0.2",
+    "@fontsource/krona-one": "^6.0.0",
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,75 @@
+import * as THREE from 'three'
+
+/** Draws the scene to a buffer, then blurs what's nearer or further than the subject, as a macro lens does */
+export class Lens {
+  private readonly target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
+  private readonly material = new THREE.ShaderMaterial({
+    uniforms: {
+      tColour: { value: null }, tDepth: { value: null }, near: { value: 0.1 }, far: { value: 100 },
+      focus: { value: 5 }, amount: { value: 0 }, aspect: { value: 1 }, dim: { value: 0 },
+    },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D tColour; uniform sampler2D tDepth;
+      uniform float near, far, focus, amount, aspect, dim;
+      const int TAPS = 40;
+      float away(vec2 uv) { float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
+      float blurAt(float z) { return min(1.0, abs(1.0 - focus / z) * amount); }
+      void main() {
+        vec3 sum = texture2D(tColour, vUv).rgb;
+        float total = 1.0;
+        if (amount > 0.0) {
+          float z = away(vUv), own = blurAt(z);
+          for (int i = 0; i < TAPS; i++) {
+            float r = sqrt((float(i) + 0.5) / float(TAPS)), a = float(i) * 2.399963;
+            vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * 0.017;
+            float zs = away(uv);
+            // What's behind can't smear over something sharp in front of it
+            float reach = zs > z + 0.1 ? min(blurAt(zs), own) : blurAt(zs);
+            float w = smoothstep(r - 0.18, r + 0.04, reach);
+            sum += min(texture2D(tColour, uv).rgb, vec3(6.0)) * w;
+            total += w;
+          }
+        }
+        vec3 c = sum / total;
+        vec2 q = vUv - 0.5;
+        c *= 1.0 - dot(q, q) * 0.62;
+        c *= 1.0 - dim;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+      }`,
+    depthTest: false, depthWrite: false,
+  })
+  private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material)
+  private readonly scene = new THREE.Scene()
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  /** Kept below 1 when time is short */
+  dim = 0
+
+  constructor() {
+    this.target.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
+    this.quad.frustumCulled = false
+    this.scene.add(this.quad)
+  }
+
+  setSize(w: number, h: number) { this.target.setSize(w, h) }
+
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, focus: number, amount: number) {
+    renderer.setRenderTarget(this.target)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    const u = this.material.uniforms
+    u.tColour!.value = this.target.texture
+    u.tDepth!.value = this.target.depthTexture
+    u.near!.value = camera.near
+    u.far!.value = camera.far
+    u.focus!.value = focus
+    u.amount!.value = amount
+    u.aspect!.value = camera.aspect
+    u.dim!.value = this.dim
+    renderer.render(this.scene, this.camera)
+  }
+}
