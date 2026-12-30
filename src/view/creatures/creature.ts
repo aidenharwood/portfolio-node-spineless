@@ -19,6 +19,7 @@ export interface Scene {
   gaze: THREE.Vector3 | null
   /** Close enough to bother with feet */
   near: boolean
+  below?: boolean
 }
 
 const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion()
@@ -55,7 +56,8 @@ export abstract class Creature {
     const dt = s.dt * s.pace
     const jumpy = a.leap || a.act === 'strike' ? 40 : 14
     z.set(...a.at)
-    if (!(this.at.distanceTo(z) < 1.2)) this.at.copy(z)
+    const first = !Number.isFinite(this.at.x)
+    if (first || this.at.distanceTo(z) >= 1.2) this.at.copy(z)
     this.at.lerp(z, 1 - Math.exp(-dt * jumpy))
     y.set(...a.up).normalize()
     z.set(...a.dir)
@@ -64,7 +66,8 @@ export abstract class Creature {
     z.normalize()
     x.crossVectors(y, z)
     q.setFromRotationMatrix(m.makeBasis(x, y, z))
-    this.turn.slerp(q, 1 - Math.exp(-dt * 11))
+    if (first) this.turn.copy(q)
+    else this.turn.slerp(q, 1 - Math.exp(-dt * 11))
     this.pose(a, s, dt)
   }
 

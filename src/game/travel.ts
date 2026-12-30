@@ -4,7 +4,7 @@ import { add, clamp, cross, dist, dot, flat, mix, norm, sub, UP } from './vec.ts
 
 export type Place =
   | { on: 'ground'; x: number; z: number }
-  | { on: 'under'; decor: number }
+  | { on: 'under'; decor: number; spot?: [number, number] }
   | { on: 'soil'; x: number; z: number; down: number }
   | { on: 'wall'; wall: number; u: number; y: number }
   | { on: 'lid'; x: number; z: number }
@@ -77,7 +77,8 @@ function arrive(t: Tank, to: Place, gait: Gait): Step[] {
       const cork = t.decor.find((d) => d.id === to.decor)!
       const ends = ([1, -1] as const).map((end) => inside(t, ...corkMouth(cork, end)))
       const [x, z] = ends.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!
-      return [{ p: [x, 0, z], up: UP, site: GROUND, follow: 'top' }, { p: [cork.x, 0, cork.z], up: UP, site: { on: 'under', key: `d${cork.id}` }, follow: 'soil' }]
+      const [cx, cz] = to.spot ?? [cork.x, cork.z]
+      return [{ p: [x, 0, z], up: UP, site: GROUND, follow: 'top' }, { p: [cx, 0, cz], up: UP, site: { on: 'under', key: `d${cork.id}` }, follow: 'soil' }]
     }
     case 'wall': {
       const p = onWall(t, to.wall, to.u, to.y)

@@ -5,14 +5,15 @@ import './style.css'
 import { Sound } from './audio.ts'
 import { DECOR, HOMES } from './game/decor.ts'
 import { Game } from './game/game.ts'
+import { temperament } from './game/individual.ts'
 import { bodyLength } from './game/mind.ts'
-import { FOODS, NOTE_COUNT, SPECIES } from './game/species.ts'
+import { FOODS, morphName, NOTE_COUNT, SPECIES } from './game/species.ts'
 import { forget, load, save } from './game/save.ts'
 import type { Animal, Decor, DecorId, FoodId, Tank } from './game/types.ts'
 import { Card } from './ui/card.ts'
 import { $, button, el, icon, money, type IconName } from './ui/dom.ts'
 import { Panels } from './ui/panels.ts'
-import { clockFace } from './ui/words.ts'
+import { clockFace, doing, stageName } from './ui/words.ts'
 import { Stage } from './view/stage.ts'
 
 type Tool = 'watch' | 'feed' | 'mist' | 'scoop' | 'brush' | 'torch' | 'arrange' | 'camera'
@@ -98,7 +99,7 @@ $('open-menu').addEventListener('click', () => panels.menu(sound.muted, (on) => 
 const paces = $('paces')
 const icons: IconName[] = ['pause', 'play', 'fast', 'faster']
 PACES.forEach((p, i) => paces.append(button(icon(icons[i]!), () => setPace(p), { 'aria-label': ['Pause', 'Normal speed', 'Faster', 'Fastest'][i], 'data-pace': String(p) })))
-const bed = button(icon('bed'), sleep, { id: 'bed' }, el('span', {}, 'Sleep till morning'))
+const bed = button(icon('bed'), sleep, { id: 'bed', 'aria-label': 'Sleep till morning' }, el('span', {}, 'Sleep till morning'))
 $('time').append(bed)
 function setPace(p: number) {
   if (p) before = p
@@ -128,7 +129,58 @@ function step(by: number) {
   const i = stage.tank ? slots.indexOf(stage.tank) : by > 0 ? -1 : 0
   openTank(slots[(i + by + slots.length) % slots.length] ?? null)
 }
-function follow(a: Animal | null) { stage.chase(a); if (!a) stage.reframe(); card.refresh() }
+function follow(a: Animal | null) {
+  stage.chase(a)
+  if (!a) stage.reframe()
+  card.refresh()
+  refreshWatch()
+}
+
+function liftCork(cork: Decor) {
+  stage.lookUnder(cork)
+  card.refresh()
+  refreshWatch()
+}
+
+function cycleAnimal(by: number) {
+  const animals = stage.tank?.animals
+  if (!animals?.length) return
+  const index = animals.findIndex(a => a.id === stage.follow)
+  follow(animals[(index + by + animals.length) % animals.length]!)
+}
+
+const meet = button('Inspect', () => cycleAnimal(1))
+const peek = button('Lift cork', () => {
+  const cork = stage.tank?.decor.find(d => d.kind === 'cork')
+  if (cork) liftCork(cork)
+})
+const back = button('‹', () => cycleAnimal(-1), { 'aria-label': 'Previous animal' })
+const nextAnimal = button('›', () => cycleAnimal(1), { 'aria-label': 'Next animal' })
+const done = button('Done', () => follow(null))
+const headline = el('strong'), facts = el('span')
+const label = el('div', 'identity', headline, facts)
+const watch = el('div', { id: 'watch', hidden: true }, meet, peek, back, label, nextAnimal, done)
+$('bench').prepend(watch)
+
+function refreshWatch() {
+  const tank = stage.tank, a = stage.subject
+  const inspecting = !!a || stage.peek !== null
+  watch.hidden = !tank || tool !== 'watch'
+  $('advice').hidden = !watch.hidden && inspecting
+  if (!tank || watch.hidden) return
+  meet.hidden = inspecting || !tank.animals.length
+  peek.hidden = inspecting || !tank.decor.some(d => d.kind === 'cork')
+  watch.hidden = !inspecting && meet.hidden && peek.hidden
+  back.hidden = nextAnimal.hidden = !a || tank.animals.length < 2
+  done.hidden = label.hidden = !inspecting
+  if (!inspecting) return
+  const group = a ? [] : tank.animals.filter(x => x.site.on === 'under' && x.site.key === 'd' + stage.peek)
+  const title = a ? [a.name, temperament(a).name, doing(a)].join(' · ') : 'Under the cork'
+  const detail = a ? [stageName(a), morphName(a), Math.floor(a.age) + (Math.floor(a.age) === 1 ? ' day old' : ' days old')].join(' · ')
+    : group.length ? group.slice(0, 3).map(x => x.name).join(', ') + (group.length > 3 ? ' + ' + (group.length - 3) : '') : 'Nobody tucked away here'
+  if (headline.textContent !== title) headline.textContent = title
+  if (facts.textContent !== detail) facts.textContent = detail
+}
 
 function insets() {
   const t = !!stage.tank
@@ -146,7 +198,10 @@ for (const [i, [id, name]] of TOOLS.entries()) tray.append(button(icon(id), () =
 $('where').append(button(icon('card'), () => document.body.classList.toggle('card-open'), { id: 'card-button' }, 'Card'))
 
 function setTool(next: Tool) {
+  const passive = next === 'watch' || next === 'camera' || next === 'torch'
+  if (!passive && (stage.peek !== null || stage.subject?.site.on === 'under' || stage.subject?.site.on === 'soil')) follow(null)
   tool = next
+  refreshWatch()
   adding = null
   held = picked = null
   document.body.dataset.tool = next
@@ -251,7 +306,14 @@ function press(x: number, y: number) {
   }
   const at = stage.reach(x, y)
   switch (tool) {
-    case 'watch': { const a = stage.animalUnder(x, y); if (a) { follow(a); sound.play('click') } else if (stage.follow !== null) follow(null); break }
+    case 'watch': {
+      const a = stage.animalUnder(x, y)
+      const piece = stage.decorUnder(x, y)
+      if (a) { follow(a); sound.play('click') }
+      else if (piece?.kind === 'cork' && piece.id !== stage.peek && stage.subject?.site.key !== 'd' + piece.id) liftCork(piece)
+      else if (stage.follow !== null || stage.peek !== null) follow(null)
+      break
+    }
     case 'camera': shoot(); break
     case 'feed': {
       if (!at) break
@@ -311,6 +373,7 @@ function develop() {
   let far = false
   for (const a of t.animals) {
     const p = stage.project([a.at[0], a.at[1] + bodyLength(a) * 0.08, a.at[2]])
+    if (!stage.exposed(a)) continue
     if (p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom || a.site.on === 'soil') continue
     if (bodyLength(a) * p.scale < r.height * 0.045) { far = true; continue }
     seen.push(a)
@@ -338,7 +401,7 @@ let torchLeft = 0
 addEventListener('keydown', (e) => {
   if (!started || panels.isOpen || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
   const n = Number(e.key)
-  if (e.key === 'Escape') { if (stage.follow !== null) follow(null); else openTank(null) }
+  if (e.key === 'Escape') { if (stage.follow !== null || stage.peek !== null) follow(null); else openTank(null) }
   else if (e.key === 'ArrowRight') step(1)
   else if (e.key === 'ArrowLeft') step(-1)
   else if (e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (stage.tank && tool === 'camera') shoot(); else setPace(pace ? 0 : before) }
@@ -348,7 +411,14 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'c') panels.catalogue()
   else if (e.key === 'r') turnPicked()
 })
-addEventListener('resize', () => { stage.resize(); insets(); if (stage.tank && stage.follow === null) stage.reframe() })
+addEventListener('resize', () => {
+  stage.resize()
+  insets()
+  const cork = stage.tank?.decor.find(d => d.id === stage.peek)
+  if (cork) stage.lookUnder(cork)
+  else if (stage.subject) stage.chase(stage.subject)
+  else if (stage.tank) stage.reframe()
+})
 
 // What to do first
 
@@ -403,6 +473,7 @@ function loop(now: number) {
     $('noted').textContent = `${game.noteCount}/${NOTE_COUNT}`
     bed.hidden = asleep || (game.hour > 6.5 && game.hour < 18)
     card.refresh()
+    refreshWatch()
     todo()
   }
   sinceSave += dt

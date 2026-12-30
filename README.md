@@ -3,6 +3,7 @@
 An invertebrate keeping simulator for the browser. Great-aunt Maureen has moved somewhere with a rule about pets, so her tarantula, her woodlice and her shelf are yours now.
 
 - **Watch them.** Eight kinds of animal, each with its own way of getting about: jumping spiders that turn to look at your pointer, snails that climb the glass, a millipede whose legs go in waves. Get close, follow one, and wait.
+- **Meet the residents.** In Watch, choose Inspect to follow one animal. Use the arrows to switch residents and the card to rename them. Their temperaments affect how quickly they walk and how long they linger. Lift cork to look under a hide, then choose Done to put it back. Following a buried millipede gives you a view through the soil.
 - **Write it down.** Every animal does five things worth photographing. Your own photos fill the notebook, the society pays for them, and more notes unlock more species.
 - **Look after them.** Damp, warmth, air, soil and somewhere to hide. Shut the vents and it stays damp but goes mouldy. Leave a cricket in with something that’s moulting and the cricket will start on it.
 - **Breed them.** Each species has two recessive genes and four colours, and the rarest takes some planning. Sell the young, post them to people who write in, or take your best to the show on Sunday.

@@ -1,3 +1,4 @@
+import { huddleSpot, woodlouseName } from './individual.ts'
 import { careFor, issues, roomFor, type Issue } from './care.ts'
 import { DECOR, fitDecor, HOMES, inside, soilAt, topAt } from './decor.ts'
 import { begin, bodyLength, startle, stepAnimal, stepPrey } from './mind.ts'
@@ -29,6 +30,19 @@ export class Game {
     this.s = state ?? fresh()
     this.rng = makeRng(this.s.seed + Math.floor(this.s.clock * 100))
     if (!state) this.moveIn()
+    else {
+      // Old colonies shared both a placeholder name and the exact centre of their hide.
+      for (const a of this.all()) {
+        if (a.species === 'isopod' && a.name === 'Woodlouse') a.name = woodlouseName(a.id)
+      }
+      for (const t of this.s.tanks) for (const a of t.animals) {
+        if (a.species !== 'isopod' || a.site.on !== 'under' || a.path.length) continue
+        const cork = t.decor.find(d => 'd' + d.id === a.site.key)
+        if (!cork || Math.hypot(a.at[0] - cork.x, a.at[2] - cork.z) > 0.001) continue
+        const [x, z] = huddleSpot(t, cork, a.id)
+        a.at = [x, soilAt(t, x, z), z]
+      }
+    }
   }
 
   on(listener: (e: GameEvent) => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
@@ -86,6 +100,14 @@ export class Game {
       a.age = a.stage * 4 + this.rng() * 4
       a.growth = this.rng() * 0.9
       this.place(a, tub)
+      if (i < 5) {
+        const cork = tub.decor[0]!
+        const [x, z] = huddleSpot(tub, cork, a.id)
+        a.at = [x, soilAt(tub, x, z), z]
+        a.site = { on: 'under', key: 'd' + cork.id }
+        a.dir = [i % 2 ? -1 : 1, 0, 0]
+        begin(a, 'huddle', 16 + i * 4, this)
+      }
     }
     s.food = { cricket: 4, fly: 0, veg: 4, leaves: 0, bramble: 0 }
     sortPost(this)
@@ -109,7 +131,7 @@ export class Game {
     const copy = () => (rng() < 0.2 ? 1 : 0)
     const used = new Set(this.all().map((a) => a.name))
     const names = sp.names.filter((n) => !used.has(n))
-    const name = species === 'isopod' ? 'Woodlouse' : names.length ? pick(rng, names) : `${pick(rng, sp.names)} ${this.s.nextId}`
+    const name = species === 'isopod' ? woodlouseName(this.s.nextId) : names.length ? pick(rng, names) : `${pick(rng, sp.names)} ${this.s.nextId}`
     const sex = over.sex ?? (sp.clones ? 'f' : rng() < 0.55 ? 'f' : 'm')
     const span = sp.lives * (0.85 + rng() * 0.3) * (species === 'tarantula' && sex === 'm' ? 0.4 : 1)
     return {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { HOMES, soilDepth } from '../game/decor.ts'
+import { HOMES, soilAt, soilDepth } from '../game/decor.ts'
 import type { Game } from '../game/game.ts'
 import { bodyLength } from '../game/mind.ts'
 import { adultStage } from '../game/species.ts'
@@ -46,6 +46,8 @@ export class Stage {
   /** The tank being looked into, and the animal being followed */
   tank: Tank | null = null
   follow: number | null = null
+  peek: number | null = null
+  private surface = ''
   private readonly aim = { x: 0, y: 4, z: 0, turn: 0, tip: 0.05, far: 22 }
   private readonly now = { x: 0, y: 4, z: 0, turn: 0.25, tip: 0.1, far: 27 }
   private pan = 0
@@ -111,6 +113,7 @@ export class Stage {
   view(t: Tank) { return this.views.get(t.id) }
 
   look(t: Tank | null) {
+    this.peek = null
     this.tank = t
     this.follow = null
     this.touching = false
@@ -154,17 +157,43 @@ export class Stage {
     if (!this.tank) return
     const { w, h, d } = HOMES[this.tank.home]
     const most = this.distanceFor(w * 1.3, h * 1.3) + d / 2
-    this.aim.far = THREE.MathUtils.clamp(this.aim.far * by, 1.15, most)
+    this.aim.far = THREE.MathUtils.clamp(this.aim.far * by, this.follow === null ? 1.15 : 0.72, most)
   }
+
+  exposed(a: Animal) {
+    if (a.site.on === 'soil') return this.subject?.site.on === 'soil'
+    if (a.site.on === 'under') return a.site.key === 'd' + this.peek || a.site.key === this.subject?.site.key
+    return true
+  }
+
+  /** Inspect the shelter in place, without moving it in the simulation. */
+  lookUnder(cork: Decor) {
+    this.follow = null
+    this.peek = cork.id
+    this.aim.turn = THREE.MathUtils.clamp(cork.yaw, -0.5, 0.5)
+    this.aim.tip = 0.91
+    this.aim.far = this.distanceFor(1.48, 1.05) + 0.24
+  }
+
+  get subject() { return this.tank?.animals.find(a => a.id === this.follow) }
 
   /** Goes in close and stays with it */
   chase(a: Animal | null) {
+    this.peek = null
     this.follow = a?.id ?? null
     if (!a) return
-    this.aim.far = Math.min(this.aim.far, Math.max(1.15, this.distanceFor(bodyLength(a) * 1.95, bodyLength(a) * 1.62) + 0.25))
-    if (a.site.on === 'ground') this.aim.tip = Math.max(this.aim.tip, 0.43)
-    // Looks across the tank at anything on a side wall, rather than through the end of the shelf
-    if (a.site.on === 'wall' && a.site.wall! % 2) this.aim.turn = a.site.wall === 1 ? -0.7 : 0.7
+    // Long animals are tracked at the head. Keep more of their trail in view.
+    const size = bodyLength(a) * (a.species === 'millipede' ? 0.74 : 1)
+    this.aim.far = Math.max(0.72, this.distanceFor(size * 1.95, size * 1.62) + 0.2)
+    this.faceSurface(a)
+  }
+
+  private faceSurface(a: Animal) {
+    const { on, wall } = a.site
+    this.surface = on + (wall ?? '')
+    this.aim.tip = on === 'under' || on === 'soil' ? 0.85 : on === 'ground' ? 0.48 : 0.08
+    if (on === 'wall' && wall! % 2) this.aim.turn = wall === 1 ? -0.7 : 0.7
+    else this.aim.turn = 0.16
   }
 
   get day() {
@@ -218,10 +247,25 @@ export class Stage {
     if (tank) {
       const { h } = HOMES[tank.home]
       slotAt(tank.slot, v)
-      const who = tank.animals.find((a) => a.id === this.follow)
-      if (this.follow !== null && !who) this.follow = null
-      if (who) { v.x += who.at[0]; v.y += who.at[1] + bodyLength(who) * 0.12; v.z += who.at[2]; quick = 3 }
-      else {
+      const who = this.subject
+      const cork = tank.decor.find(d => d.id === this.peek)
+      if ((this.follow !== null && !who) || (this.peek !== null && !cork)) {
+        this.chase(null)
+        this.reframe()
+      }
+      if (who) {
+        if (this.surface !== who.site.on + (who.site.wall ?? '')) this.faceSurface(who)
+        const size = bodyLength(who)
+        const back = size * (who.species === 'snail' ? 0.33 : who.species === 'millipede' ? 0.18 : 0)
+        v.x += who.at[0] - who.dir[0] * back
+        v.y += who.at[1] + who.up[1] * size * 0.12 - who.dir[1] * back
+        v.z += who.at[2] - who.dir[2] * back
+        quick = 3
+      } else if (cork) {
+        v.x += cork.x
+        v.y += soilAt(tank, cork.x, cork.z) + 0.06
+        v.z += cork.z
+      } else {
         // Pulls towards the soil as you go in, since that's where most of it happens
         const close = 1 - THREE.MathUtils.clamp((aim.far - 1.5) / 5, 0, 1)
         v.y += THREE.MathUtils.lerp(h * 0.47, soilDepth(tank) + 0.25, close)
@@ -273,7 +317,10 @@ export class Stage {
       const near = t === this.tank
       // The ones you aren't looking into take it in turns
       const mine = near || !this.tank || (this.frames + turn++) % 3 === 0
-      if (mine) this.views.get(t.id)!.update({ dt: near || !this.tank ? dt : dt * 3, time: this.time, pace: Math.max(pace, 0.001), gaze: near && this.touching ? this.touch : null, near }, day, tankName(t), game.trouble(t)?.text ?? null)
+      const view = this.views.get(t.id)!
+      const subject = near ? this.subject : undefined
+      view.inspect(near ? this.peek : null, subject, this.calm)
+      if (mine) view.update({ dt: near || !this.tank ? dt : dt * 3, time: this.time, pace: Math.max(pace, 0.001), gaze: near && this.touching ? this.touch : null, near }, day, tankName(t), game.trouble(t)?.text ?? null)
     }
     this.room.update(game.s)
     this.moveCamera(dt)
@@ -353,7 +400,9 @@ export class Stage {
   animalUnder(x: number, y: number, slack = 16): Animal | null {
     let best: Animal | null = null, near = Infinity
     for (const a of this.tank?.animals ?? []) {
-      const p = this.project([a.at[0] + a.up[0] * 0.08, a.at[1] + a.up[1] * 0.08, a.at[2] + a.up[2] * 0.08])
+      if (!this.exposed(a)) continue
+      const lift = bodyLength(a) * 0.13
+      const p = this.project([a.at[0] + a.up[0] * lift, a.at[1] + a.up[1] * lift, a.at[2] + a.up[2] * lift])
       const far = Math.hypot(p.x - x, p.y - y) - bodyLength(a) * p.scale * 0.42
       if (far < slack && far < near) { near = far; best = a }
     }

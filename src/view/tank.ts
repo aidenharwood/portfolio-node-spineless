@@ -67,6 +67,9 @@ export class TankView {
   private readonly mist: THREE.Points
   private readonly mistLife = new Float32Array(260)
   private readonly mistSpeed = new Float32Array(260 * 3)
+  private openCork?: string
+  private below = false
+  private calm = false
   private soilKey = ''
   private labelKey = ''
 
@@ -191,11 +194,24 @@ export class TankView {
     if (t.ground === 'leafy') this.object.add((this.leaves = litter(t)))
   }
 
+  inspect(cork: number | null, subject: Animal | undefined, calm: boolean) {
+    this.openCork = subject?.site.on === 'under' ? subject.site.key : cork === null ? undefined : 'd' + cork
+    this.below = subject?.site.on === 'soil'
+    this.calm = calm
+  }
+
   update(s: Omit<Scene, 'smooth' | 'hairy' | 'tank'>, day: number, name: string, trouble: string | null) {
     const { t } = this
     const key = `${t.ground}${t.deep}`
     if (key !== this.soilKey) { this.soilKey = key; this.buildSoil() }
-    if (this.chips) this.chips.visible = s.near
+    if (this.chips) this.chips.visible = s.near && !this.below
+    if (this.leaves) this.leaves.visible = !this.below && !this.openCork
+    if (this.soilMaterial.transparent !== this.below) {
+      this.soilMaterial.transparent = this.below
+      this.soilMaterial.depthWrite = !this.below
+      this.soilMaterial.opacity = this.below ? 0.28 : 1
+      this.soilMaterial.needsUpdate = true
+    }
     const tape = `${name}|${trouble}`
     if (tape !== this.labelKey) {
       this.labelKey = tape
@@ -213,14 +229,22 @@ export class TankView {
     this.needle.rotation.z = -Math.PI * (0.75 - 1.5 * (1 - t.humidity / 100)) 
     lamp.color.setRGB(0.12 + 1.6 * day, 0.13 + 1.5 * day, 0.16 + 1.28 * day)
 
-    this.decor.sync(t.decor)
+    this.decor.sync(t.decor, (d, model) => {
+      if (d.kind !== 'cork') return
+      const shell = model.children[0]!
+      const target = 'd' + d.id === this.openCork ? 1 : 0
+      const amount = THREE.MathUtils.clamp(shell.position.y + Math.sign(target - shell.position.y) * (this.calm ? 1 : s.dt * 3.6), 0, 1)
+      shell.position.y = amount
+      shell.rotation.x = -amount * 0.45
+      shell.visible = amount < 1
+    })
     this.food.sync(t.food, (f, m) => { if (f.kind !== 'bramble') m.scale.setScalar(0.35 + 0.65 * Math.max(0, f.left)); else m.visible = true })
     this.mess.sync(t.mess.filter((m) => m.kind !== 'skin' || !this.spidery(m.of?.species)))
     this.clutches.sync(t.clutches)
 
     this.smooth.start()
     this.hairy.start()
-    const scene: Scene = { ...s, smooth: this.smooth, hairy: this.hairy, tank: t }
+    const scene: Scene = { ...s, below: this.below, smooth: this.smooth, hairy: this.hairy, tank: t }
     const here = new Set<number>()
     for (const a of t.animals) {
       here.add(a.id)
