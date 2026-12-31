@@ -29,6 +29,7 @@ const ICONS = {
   torch: '<path d="M9 21v-8L6 9V6h12v3l-3 4v8Z"/><path d="M12 14v2M6 3 5 1.500M12 3V1M18 3l1-1.500"/>',
   arrange: '<path d="M12 21v-9M12 12C8 12 5 9 5 4c4 0 7 3 7 8ZM12 15c0-4 3-6 7-6 0 4-3 6-7 6ZM5 21h14"/>',
   camera: '<path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.600"/>',
+  shelf: '<path d="M3 21V4h18v17M3 12h18M3 20h18M7 8v4h4V8ZM13 15v5h5v-5Z"/>',
   back: '<path d="M14 5l-7 7 7 7"/>', left: '<path d="M14 5l-7 7 7 7"/>', right: '<path d="M10 5l7 7-7 7"/>',
   pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 5v14l11-7Z"/>', fast: '<path d="M4 6v12l8-6ZM12 6v12l8-6Z"/>', faster: '<path d="M2 7v10l6-5ZM8.500 7v10l6-5ZM15 7v10l6-5Z"/>',
   bed: '<path d="M3 19v-7h18v7M3 16h18M5 12V7h14v5M8 12v-2h3v2M13 12v-2h3v2"/>',

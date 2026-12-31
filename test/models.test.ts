@@ -36,3 +36,16 @@ for (const id of SPECIES_ORDER) test(`${id} has finite geometry and articulated 
   smooth.dispose()
   hairy.dispose()
 })
+
+test('fully extended limbs stay inside all six tank faces, including their radii', () => {
+  const limbs = new Limbs(2, 'smooth')
+  const a = new THREE.Vector3(-3, -1, -2), b = new THREE.Vector3(3, 4, 2)
+  limbs.start({ w: 3, h: 2, d: 2 })
+  limbs.add(a, b, 0.125, 0.25, new THREE.Color())
+  limbs.finish()
+  const geometry = limbs.mesh.geometry
+  assert.deepEqual(Array.from(geometry.getAttribute('aFrom').array.slice(0, 3)), [-1.375, 0.125, -0.875])
+  assert.deepEqual(Array.from(geometry.getAttribute('aTo').array.slice(0, 3)), [1.25, 1.75, 0.75])
+  assert.equal(a.x, -3)
+  limbs.dispose()
+})

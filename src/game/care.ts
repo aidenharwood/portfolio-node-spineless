@@ -1,5 +1,6 @@
 import type { Game } from './game.ts'
-import { isMoss, topAt } from './decor.ts'
+import { settle } from './travel.ts'
+import { isMoss } from './decor.ts'
 import { canHang, court, pairReady, takeToMoult } from './mind.ts'
 import { between, pick } from './rng.ts'
 import { groupOf, adultStage, isAdult, SPECIES } from './species.ts'
@@ -142,7 +143,7 @@ function moulted(a: Animal, t: Tank, g: Game): void {
   a.act = 'rest'
   a.t = 0
   a.left = 8
-  if (a.site.on === 'ground') a.at[1] = topAt(t, a.at[0], a.at[2])
+  settle(a, t)
   if (groupOf(a.species) === 'isopod') return
   g.emit({ k: 'sound', name: 'moult' })
   if (dry || fell) {

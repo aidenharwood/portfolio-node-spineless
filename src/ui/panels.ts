@@ -72,6 +72,19 @@ export class Panels {
     this.body.scrollTop = 0
   }
 
+  homes() {
+    const list = el('div', 'tank-list')
+    for (const t of [...this.game.s.tanks].sort((a, b) => a.slot - b.slot)) {
+      const issue = this.game.trouble(t)
+      const who = t.animals[0]
+      const detail = who ? t.animals.length + ' · ' + SPECIES[who.species].name : HOMES[t.home].name
+      list.append(button(el('strong', {}, tankName(t)), () => { this.close(); this.goTo(t) }, {},
+        el('span', 'climate', Math.round(t.temp) + '°C · ' + Math.round(t.humidity) + '% RH'),
+        el('span', 'latin', detail), issue && el('b', 'problem', issue.text)))
+    }
+    this.open('where', 'Your tanks', list, button('Browse homes', () => this.catalogue('homes'), { class: 'main' }))
+  }
+
   // Catalogue
 
   catalogue(tab: Tab = 'animals', group?: GroupId) {

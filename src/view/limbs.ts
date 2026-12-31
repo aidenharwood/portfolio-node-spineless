@@ -37,14 +37,32 @@ export class Limbs {
     this.mesh.castShadow = this.mesh.receiveShadow = true
   }
 
-  start() { this.n = 0 }
+  private bounds?: { w: number; h: number; d: number }
+
+  start(bounds?: { w: number; h: number; d: number }) {
+    this.n = 0
+    this.bounds = bounds
+  }
 
   add(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, c: THREE.Color, glow = 0) {
     if (this.n >= this.most) return
     const i = this.n++ * 3
     const from = this.ends.array, to = this.tips.array, r = this.radii.array, t = this.tint.array
-    from[i] = a.x; from[i + 1] = a.y; from[i + 2] = a.z
-    to[i] = b.x; to[i + 1] = b.y; to[i + 2] = b.z
+    // Fold feet, antennae and animated tail segments against the inside
+    // of the glass. Keep the capsule radius inside too, even at full stretch.
+    if (this.bounds) {
+      const { w, h, d } = this.bounds
+      const clamp = THREE.MathUtils.clamp
+      from[i] = clamp(a.x, r0 - w / 2, w / 2 - r0)
+      from[i + 1] = clamp(a.y, r0, h - r0)
+      from[i + 2] = clamp(a.z, r0 - d / 2, d / 2 - r0)
+      to[i] = clamp(b.x, r1 - w / 2, w / 2 - r1)
+      to[i + 1] = clamp(b.y, r1, h - r1)
+      to[i + 2] = clamp(b.z, r1 - d / 2, d / 2 - r1)
+    } else {
+      a.toArray(from, i)
+      b.toArray(to, i)
+    }
     r[i] = r0; r[i + 1] = r1; r[i + 2] = glow
     t[i] = c.r; t[i + 1] = c.g; t[i + 2] = c.b
   }

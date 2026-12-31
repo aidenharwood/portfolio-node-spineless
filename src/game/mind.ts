@@ -1,3 +1,4 @@
+import { floorPlan } from './navigation.ts'
 import { huddleSpot, temperament } from './individual.ts'
 import type { Game } from './game.ts'
 import { HOMES, onWall, perches, soilAt, wallNormal, WALL_LID } from './decor.ts'
@@ -28,6 +29,13 @@ export function begin(a: Animal, act: Act, secs: number, g: Game): void {
 /** Walks somewhere, then does something there */
 function goTo(a: Animal, t: Tank, to: Place, then: Act, secs: number): void {
   go(a, t, to, GAIT[groupOf(a.species)])
+  if (!a.path.length) {
+    a.act = 'rest'
+    a.t = 0
+    a.left = 1.5
+    a.then = null
+    return
+  }
   a.act = to.on === 'soil' ? 'dig' : a.act === 'climb' || to.on === 'wall' || to.on === 'lid' || to.on === 'perch' ? 'climb' : 'walk'
   a.t = 0
   a.left = 0
@@ -46,13 +54,21 @@ export function stepAnimal(a: Animal, t: Tank, g: Game, dt: number): void {
   if (a.act === 'hunt') { hunt(a, t, g, dt); return }
   if (a.act === 'strike') {
     a.left -= dt
+    if (a.path.length && !advance(a, t, sp.speed, dt)) return
     if (a.left <= 0) land(a, t, g)
     return
   }
   if (a.path.length) {
     const jumping = !!a.path[0]!.jump
     const young = 0.6 + 0.4 * scaleOf(a)
-    if (advance(a, t, sp.speed * young * temperament(a).pace * (a.stress > 0.5 ? 1.7 : 1), dt, groupOf(a.species) === 'millipede' || groupOf(a.species) === 'snail' ? 1.3 : 5)) {
+    // Smooth crawlers build speed gradually. Jumpers move in short runs and
+    // hesitate between them. Each animal keeps its own rhythm across saves.
+    const group = groupOf(a.species)
+    const glide = group === 'snail' || group === 'millipede'
+    const rhythm = Math.sin(a.t * (group === 'jumper' ? 6 : 3.1) + a.id * 2.4)
+    const stride = glide ? 1 : group === 'jumper' ? 1 + 0.85 * rhythm : 1 + 0.16 * rhythm
+    const pace = stride * (0.42 + 0.58 * (1 - Math.exp(-a.t * (glide ? 3 : 8))))
+    if (advance(a, t, sp.speed * pace * young * temperament(a).pace * (a.stress > 0.5 ? 1.7 : 1), dt, glide ? 1.3 : 5)) {
       if (jumping) a.did = { act: 'jump', at: g.seconds }
       if (a.then) begin(a, a.then.act, a.then.secs, g)
       else begin(a, 'rest', 2, g)
@@ -96,7 +112,19 @@ function choose(a: Animal, t: Tank, g: Game): void {
     begin(a, act, between(rng, lo, hi) * (idle ? trait.pause : 1), g)
   }
   const wander = (then: Act, lo: number, hi: number, range = 9) => () => {
-    const [x, z] = spot(t, rng, a.at, range)
+    // Prefer continuing ahead, especially for slow crawlers, and leave
+    // space around neighbours. Huddling and courtship use their own targets.
+    let [x, z] = spot(t, rng, a.at, range)
+    if (a.site.on === 'ground') {
+      const score = (px: number, pz: number) => {
+        const dx = px - a.at[0], dz = pz - a.at[2]
+        const forward = (dx * a.dir[0] + dz * a.dir[2]) / Math.max(0.1, Math.hypot(dx, dz))
+        const crowded = t.animals.some(b => b !== a && b.site.on === 'ground' && Math.hypot(px - b.at[0], pz - b.at[2]) < 0.4 * (bodyLength(a) + bodyLength(b)))
+        return forward - (crowded ? 2 : 0)
+      }
+      const [u, v] = spot(t, rng, a.at, range)
+      if (score(u, v) > score(x, z)) { x = u; z = v }
+    }
     goTo(a, t, { on: 'ground', x, z }, then, between(rng, lo, hi))
   }
   const { w, h, d } = HOMES[t.home]
@@ -230,13 +258,13 @@ function hunt(a: Animal, t: Tank, g: Game, dt: number): void {
   if (!prey || a.left <= 0) { a.path = []; begin(a, groupOf(a.species) === 'jumper' ? 'stare' : 'rest', 3, g); return }
   const gap = dist(prey.at, a.at)
   const want = sub(prey.at, a.at)
-  if (gap < reach(a) && !a.leap) {
+  if (gap < reach(a) && !a.leap && floorPlan(t, 0.02).clear(a.at, prey.at)) {
     a.path = []
     a.dir = turn(a.dir, want, a.up, dt * 9)
     // Lines it up first
     if (a.t > (groupOf(a.species) === 'jumper' ? 1.6 : 0.9)) {
       begin(a, 'strike', 0.32, g)
-      if (groupOf(a.species) === 'jumper') leapTo(a, t, prey.site.on === 'wall' ? wallPlace(t, prey.at, prey.site.wall!) : { on: 'ground', x: prey.at[0], z: prey.at[2] })
+      if (groupOf(a.species) === 'jumper') leapTo(a, t, prey.site.on === 'wall' && prey.site.wall !== WALL_LID ? wallPlace(t, prey.at, prey.site.wall!) : { on: 'ground', x: prey.at[0], z: prey.at[2] })
     }
     return
   }
@@ -254,10 +282,9 @@ function wallPlace(t: Tank, p: V3, wall: number): Place {
 }
 
 function land(a: Animal, t: Tank, g: Game): void {
-  if (a.path.length) { a.at = [...a.path[0]!.p]; a.up = [...a.path[0]!.up]; a.site = a.path[0]!.site; a.path = []; a.leap = null }
   const i = t.prey.findIndex((p) => p.id === a.target)
   const prey = t.prey[i]
-  if (prey && dist(prey.at, a.at) < reach(a) * 1.6 && g.rng() < 0.88) {
+  if (prey && floorPlan(t, 0.02).clear(a.at, prey.at) && dist(prey.at, a.at) < reach(a) * 1.6 && g.rng() < 0.88) {
     t.prey.splice(i, 1)
     a.carry = prey.kind
     a.fed = Math.min(1, a.fed + (prey.kind === 'cricket' ? 0.6 : 0.3) / (0.5 + scaleOf(a) * 0.5))

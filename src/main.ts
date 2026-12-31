@@ -14,7 +14,7 @@ import { Card } from './ui/card.ts'
 import { $, button, el, icon, money, type IconName } from './ui/dom.ts'
 import { Panels } from './ui/panels.ts'
 import { clockFace, doing, stageName } from './ui/words.ts'
-import { Stage } from './view/stage.ts'
+import { Stage, tankName } from './view/stage.ts'
 
 type Tool = 'watch' | 'feed' | 'mist' | 'scoop' | 'brush' | 'torch' | 'arrange' | 'camera'
 const TOOLS: [Tool, string, string][] = [
@@ -83,6 +83,7 @@ const panels = new Panels(game, stage, (text) => say(text), (t) => openTank(t))
 panels.onopen = () => sound.play('open')
 const card = new Card(game, {
   follow: (a) => { showCard(false); setTool('watch'); follow(stage.follow === a.id ? null : a) }, move: (a) => panels.move(a), following: () => stage.follow, say: (text) => say(text),
+  care: (action) => { showCard(false); setTool(action) },
   shop: () => panels.catalogue('animals'), gone: () => openTank(null), click: () => sound.play('click'),
 })
 $('hud').append(card.node)
@@ -119,6 +120,7 @@ function openTank(t: Tank | null) {
   document.body.classList.toggle('in-tank', !!t)
   showCard(false)
   card.show(t)
+  refreshReadings()
   setTool('watch')
   if (t) game.raise(`seen-${t.id}`)
   insets()
@@ -187,7 +189,7 @@ function insets() {
   stage.setInsets(small.matches ? innerHeight < 512 ? { top: t ? 55 : 0, bottom: t ? 100 : 60, right: 0 } : { top: t ? 100 : 110, bottom: t ? 205 : 90, right: 0 } : { top: t ? 40 : 30, bottom: t ? 90 : 20, right: t ? 350 : 0 })
 }
 
-$('leave').prepend(icon('back'))
+$('leave').prepend(icon('shelf'))
 $('leave').addEventListener('click', () => openTank(null))
 $('previous').append(icon('left'))
 $('previous').addEventListener('click', () => step(-1))
@@ -199,8 +201,21 @@ function showCard(open: boolean) {
   document.body.classList.toggle('card-open', open)
   $('card-button').setAttribute('aria-expanded', String(open))
 }
-$('where').append(button(icon('card'), () => showCard(!document.body.classList.contains('card-open')),
-  { id: 'card-button', 'aria-label': 'Card', 'aria-controls': 'card', 'aria-expanded': 'false' }, 'Card'))
+const tankTitle = el('strong'), readings = el('span')
+const cardButton = button(el('span', 'readings', tankTitle, readings), () => showCard(!document.body.classList.contains('card-open')),
+  { id: 'card-button', 'aria-controls': 'card', 'aria-expanded': 'false' }, icon('card'))
+$('where').insertBefore(cardButton, $('next'))
+const homes = button(icon('shelf'), () => panels.homes(), { id: 'homes', 'aria-label': 'View all tanks' }, el('span', {}, 'Tanks'))
+$('hud').append(homes)
+function refreshReadings() {
+  const tank = stage.tank
+  if (!tank) return
+  const issue = game.trouble(tank)
+  tankTitle.textContent = tankName(tank)
+  readings.textContent = Math.round(tank.temp) + '°C · ' + Math.round(tank.humidity) + '% RH'
+  cardButton.classList.toggle('attention', !!issue)
+  cardButton.setAttribute('aria-label', [tankTitle.textContent, readings.textContent, issue?.text, 'Record card'].filter(Boolean).join(', '))
+}
 const lens = el('div', { id: 'lens', role: 'group', 'aria-label': 'View controls' },
   button('−', () => stage.zoom(1.3), { 'aria-label': 'Zoom out' }),
   button(icon('turn'), () => follow(null), { 'aria-label': 'Reset view' }),
@@ -437,7 +452,7 @@ let torchLeft = 0
 addEventListener('keydown', (e) => {
   if (!started || panels.isOpen || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
   const n = Number(e.key)
-  if (e.key === 'Escape') { if (stage.follow !== null || stage.peek !== null) follow(null); else openTank(null) }
+  if (e.key === 'Escape') { if (document.body.classList.contains('card-open')) showCard(false); else if (stage.follow !== null || stage.peek !== null) follow(null); else openTank(null) }
   else if (e.key === 'ArrowRight') step(1)
   else if (e.key === 'ArrowLeft') step(-1)
   else if (e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (stage.tank && tool === 'camera') shoot(); else setPace(pace ? 0 : before) }
@@ -510,6 +525,7 @@ function loop(now: number) {
     $('noted').textContent = `${game.noteCount}/${NOTE_COUNT}`
     bed.hidden = asleep || (game.hour > 6.5 && game.hour < 18)
     card.refresh()
+    refreshReadings()
     refreshWatch()
     todo()
   }

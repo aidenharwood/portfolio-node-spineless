@@ -1,3 +1,4 @@
+import { clearance, floorPlan } from './navigation.ts'
 import { huddleSpot, woodlouseName } from './individual.ts'
 import { careFor, issues, roomFor, type Issue } from './care.ts'
 import { DECOR, fitDecor, HOMES, inside, soilAt, topAt } from './decor.ts'
@@ -31,6 +32,21 @@ export class Game {
     this.rng = makeRng(this.s.seed + Math.floor(this.s.clock * 100))
     if (!state) this.moveIn()
     else {
+      // Older routes used a fixed clearance. Only interrupt unsafe walks.
+      for (const t of this.s.tanks) for (const m of [...t.animals, ...t.prey]) {
+        if (m.site.on !== 'ground' || m.leap) continue
+        const plan = floorPlan(t, clearance(m))
+        const [x, z] = plan.nearest(m.at[0], m.at[2])
+        const unsafe = m.path.some((step, i) => {
+          if (step.follow !== 'top') return false
+          const [px, pz] = plan.nearest(step.p[0], step.p[2])
+          return px !== step.p[0] || pz !== step.p[2] || !plan.clear(i ? m.path[i - 1]!.p : m.at, step.p)
+        })
+        if (!unsafe && x === m.at[0] && z === m.at[2]) continue
+        m.path = []
+        settle(m, t)
+        if ('act' in m && m.act !== 'moult') begin(m, 'rest', 1, this)
+      }
       // Old colonies shared both a placeholder name and the exact centre of their hide.
       for (const a of this.all()) {
         if (groupOf(a.species) === 'isopod' && a.name === 'Woodlouse') a.name = woodlouseName(a.id)
@@ -146,6 +162,7 @@ export class Game {
     const [px, pz] = x === undefined || z === undefined ? spot(t, this.rng) : inside(t, x, z)
     const turn = this.rng() * 6.28
     Object.assign(a, { at: [px, topAt(t, px, pz), pz], up: [0, 1, 0], dir: [Math.sin(turn), 0, Math.cos(turn)], site: { on: 'ground' }, path: [], leap: null, then: null, target: null, carry: null, act: 'rest', t: 0, left: 1 + this.rng() * 4 })
+    settle(a, t)
     t.animals.push(a)
     this.notice(a)
   }
@@ -163,7 +180,7 @@ export class Game {
 
   feed(t: Tank, kind: FoodId, x: number, z: number): string | null {
     if (FOODS[kind].price && this.s.food[kind] < 1) return `You’re out of ${FOODS[kind].name.toLowerCase()}. There’s more in the catalogue.`
-    const [px, pz] = inside(t, x, z, kind === 'bramble' ? 0.4 : 0.22)
+    const [px, pz] = floorPlan(t, kind === 'bramble' ? 0.4 : 0.22).nearest(x, z)
     if (kind === 'cricket' || kind === 'fly') {
       if (t.prey.length >= 10) return 'There’s plenty running about in there already.'
       t.prey.push({ id: this.id(), kind, age: 0, wait: 0.4, at: [px, HOMES[t.home].h - 0.1, pz], up: [0, 1, 0], dir: [1, 0, 0], site: { on: 'ground' }, path: [], leap: null })

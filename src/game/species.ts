@@ -204,7 +204,7 @@ export const adultStage = (id: SpeciesId) => SPECIES[id].stages.length - (groupO
 export function scaleOf(a: Pick<Animal, 'species' | 'stage' | 'growth' | 'sex'>): number {
   const last = SPECIES[a.species].stages.length - 1
   // Snails have no moult to wait for, so they grow a little all the time
-  const stage = a.species === 'snail' ? Math.min(last, a.stage + a.growth) : a.stage
+  const stage = groupOf(a.species) === 'snail' ? Math.min(last, a.stage + a.growth) : a.stage
   const k = 0.34 + 0.66 * (stage / last)
   const small = a.sex === 'm' ? { mantis: 0.62, jumper: 0.86, tarantula: 0.92 }[groupOf(a.species) as string] ?? 1 : 1
   return k * (isAdult(a) ? small : 1)
