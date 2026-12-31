@@ -402,3 +402,43 @@ td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .in-tank #leave, .in-tank #card-button { font-size: 0; padding: 0; gap: 0; }
 }
 img:is([data-piece], [data-species], [data-home]):not([src]) { visibility: hidden; }
+
+/* Shelf directory and the live label between the tank arrows. */
+#homes { position: absolute; left: var(--l); top: calc(var(--t) + 4rem); display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; background: var(--ink); color: white; border-radius: 10px; font-weight: 650; box-shadow: 0 2px 8px #0004; }
+.in-tank #homes { display: none; }
+.tank-list { display: grid; gap: 8px; width: 100%; }
+.tank-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 12px; background: #e3efeb; border-radius: 10px; text-align: left; overflow-wrap: anywhere; }
+.tank-list .latin { grid-column: 1 / -1; }
+.climate { color: #20594f; font-size: .88rem; font-weight: 650; }
+.tank-list .problem { grid-column: 1 / -1; color: #9c362a; font-size: .9rem; }
+.trouble:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; background: #ffe6d6; color: #843126; border-radius: 9px; }
+.trouble button { background: #843126; color: white; border-radius: 7px; padding: 6px 12px; min-height: 40px; font-weight: 650; }
+.gauge { grid-template-columns: 5.4rem 3.6rem 1fr; }
+.gauge small { grid-column: 3; font-size: .78rem; text-align: center; color: var(--soft); }
+.gauge:has(.off) b { color: #ab3224; }
+@media (max-width: 52rem), (max-height: 32rem) {
+  .in-tank #where { width: min(410px, calc(100% - var(--l) - var(--r))); }
+  #where #card-button { flex: 1; min-width: 0; justify-content: space-between; text-align: left; gap: 6px; padding: 0 10px; font-size: .96rem; }
+  .readings { min-width: 0; line-height: 1.2; }
+  .readings > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readings span { font-size: .76rem; font-variant-numeric: tabular-nums; opacity: .88; }
+  #card-button.attention { box-shadow: inset 0 0 0 3px var(--mustard); }
+  #homes { top: var(--t); right: var(--r); left: auto; height: 52px; }
+  #notices { top: calc(var(--t) + 4rem); }
+}
+@media (max-width: 400px), (max-height: 32rem) {
+  #homes span { display: none; }
+  #homes { padding: 0 10px; }
+  #where #leave { font-size: 0; padding: 0; gap: 0; }
+}
+@media (max-width: 362px) {
+  #where #card-button svg { display: none; }
+  #time { padding-inline: 1px; }
+  #clock { font-size: .93rem; }
+  #when { margin-right: 1px; }
+}
+@media (max-height: 32rem) {
+  .in-tank #where { max-width: calc(100% - var(--l) - var(--r) - 310px); }
+  #todo { top: calc(var(--t) + 4rem); }
+  #card-button svg { display: none; }
+}

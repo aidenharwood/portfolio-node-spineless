@@ -7,7 +7,13 @@ import type { Animal, GroundId, Tank } from '../game/types.ts'
 import { button, el, money } from './dom.ts'
 import { doing, sexName, stageName } from './words.ts'
 
-interface Doings { follow(a: Animal): void; move(a: Animal): void; following(): number | null; say(text: string): void; shop(): void; gone(): void; click(): void }
+const actions = {
+  hungry: ['feed', 'Feed'], dry: ['mist', 'Mist'], dirty: ['scoop', 'Tidy'], mould: ['scoop', 'Tidy'],
+  cork: ['arrange', 'Add a hide'], branch: ['arrange', 'Add a branch'], moss: ['arrange', 'Add moss'], dish: ['arrange', 'Add a dish'],
+} as const
+type Action = typeof actions[keyof typeof actions][0]
+
+interface Doings { care(action: Action): void; follow(a: Animal): void; move(a: Animal): void; following(): number | null; say(text: string): void; shop(): void; gone(): void; click(): void }
 
 /** The record card for the tank you're looking into */
 export class Card {
@@ -42,15 +48,25 @@ export class Card {
     const loner = sp?.loner && t.animals.length === 1
     const title = el('input', { class: 'name', 'aria-label': 'Label on this tank', maxlength: '18', value: t.label, placeholder: sp ? (loner ? t.animals[0]!.name : `${sp.many[0]!.toUpperCase()}${sp.many.slice(1)}`) : 'Empty', spellcheck: 'false' })
     title.addEventListener('input', () => { t.label = title.value.trim(); if (loner && t.label) t.animals[0]!.name = t.label })
-    const trouble = el('p', { class: 'trouble', role: 'status' })
-    this.parts.push(() => { const worst = game.trouble(t); const text = worst?.text ?? ''; if (trouble.textContent !== text) trouble.textContent = text })
+    const trouble = el('div', { class: 'trouble', role: 'status' })
+    let lastIssue: string | undefined
+    this.parts.push(() => {
+      const worst = game.trouble(t)
+      if (lastIssue === worst?.id) return
+      lastIssue = worst?.id
+      trouble.replaceChildren()
+      if (!worst) return
+      trouble.append(el('b', {}, worst.text))
+      const action = actions[worst.id as keyof typeof actions]
+      if (action) trouble.append(button(action[1], () => doings.care(action[0])))
+    })
 
     this.node.replaceChildren(
       el('header', {}, title, el('p', 'latin', sp ? `${sp.name}, ${sp.latin}` : `${HOMES[t.home].name}, nobody home`)),
       trouble,
-      this.gauge('Damp', '%', () => t.humidity, 20, 100, sp?.humidity),
+      this.gauge('Humidity', '%', () => t.humidity, 20, 100, sp?.humidity),
       this.choice('Vents', ['Shut', 'Half', 'Open'], t.vent, (n) => { t.vent = n as Tank['vent'] }),
-      this.gauge('Warmth', '°', () => t.temp, 14, 34, sp?.temp),
+      this.gauge('Warmth', '°C', () => t.temp, 14, 34, sp?.temp),
       this.choice('Heat mat', ['Off', 'Low', 'Mid', 'High'], t.heat, (n) => { t.heat = n as Tank['heat'] }),
       groupOf(kind) === 'isopod' ? this.colony(t, kind!) : this.residents(t),
       this.setup(t),
@@ -63,7 +79,7 @@ export class Card {
     const value = el('b'), pin = el('i', 'pin')
     const track = el('div', 'track', good && el('i', { class: 'good', style: `left:${at(good[0])};right:calc(100% - ${at(good[1])})` }), pin)
     this.parts.push(() => { const n = read(); value.textContent = `${Math.round(n)}${unit}`; pin.style.left = at(n); track.classList.toggle('off', !!good && (n < good[0] || n > good[1])) })
-    return el('div', { class: 'gauge', title: good ? `Likes ${good[0]} to ${good[1]}${unit}` : '' }, el('span', {}, name), value, track)
+    return el('div', { class: 'gauge', title: good ? `Likes ${good[0]} to ${good[1]}${unit}` : '' }, el('span', {}, name), value, track, good && el('small', {}, 'Target ' + good[0] + '–' + good[1] + unit))
   }
 
   private choice(name: string, options: string[], now: number, pick: (n: number) => void) {

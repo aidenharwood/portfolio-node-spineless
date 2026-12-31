@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { topAt } from '../../game/decor.ts'
+import { DECOR, HOMES, topAt } from '../../game/decor.ts'
 import { bodyLength } from '../../game/mind.ts'
 import type { Animal, Tank } from '../../game/types.ts'
 import type { Surface } from '../legs.ts'
@@ -42,7 +42,24 @@ export abstract class Creature {
     const n = new THREE.Vector3()
     this.surface = (p, out) => {
       // On the flat, feet follow every bump. On glass and bark they meet the plane it's standing on.
-      if (this.level) return out.set(p.x, topAt(this.scene.tank, p.x, p.z), p.z)
+      if (this.level) {
+        const { tank } = this.scene
+        const { w, d } = HOMES[tank.home]
+        let px = p.x, pz = p.z
+        for (const piece of tank.decor) {
+          const prop = DECOR[piece.kind]
+          if (!prop.solid) continue
+          const dx = px - piece.x, dz = pz - piece.z, r = prop.r + 0.025
+          if (dx * dx + dz * dz >= r * r) continue
+          // Plant against the near face instead of reaching through it.
+          const angle = Math.atan2(this.at.z - piece.z, this.at.x - piece.x)
+          px = piece.x + Math.cos(angle) * r
+          pz = piece.z + Math.sin(angle) * r
+        }
+        px = THREE.MathUtils.clamp(px, 0.025 - w / 2, w / 2 - 0.025)
+        pz = THREE.MathUtils.clamp(pz, 0.025 - d / 2, d / 2 - 0.025)
+        return out.set(px, topAt(tank, px, pz), pz)
+      }
       n.set(0, 1, 0).applyQuaternion(this.turn)
       return out.copy(p).addScaledVector(n, -n.dot(z.subVectors(p, this.at)))
     }
@@ -52,13 +69,16 @@ export abstract class Creature {
   update(a: Animal, s: Scene) {
     this.scene = s
     this.size = bodyLength(a)
-    this.level = a.site.on === 'ground' && !a.leap
+    this.level = a.site.on === 'ground' && !a.leap && a.path[0]?.follow !== 'soil'
     const dt = s.dt * s.pace
     const jumpy = a.leap || a.act === 'strike' ? 40 : 14
     z.set(...a.at)
     const first = !Number.isFinite(this.at.x)
     if (first || this.at.distanceTo(z) >= 1.2) this.at.copy(z)
     this.at.lerp(z, 1 - Math.exp(-dt * jumpy))
+    if (this.level) {
+      this.at.y = Math.max(this.at.y, topAt(s.tank, this.at.x, this.at.z))
+    }
     y.set(...a.up).normalize()
     z.set(...a.dir)
     z.addScaledVector(y, -z.dot(y))

@@ -1,5 +1,6 @@
 import { palette } from './colour.ts'
 import * as THREE from 'three'
+import { HOMES, topAt } from '../../game/decor.ts'
 import { morphOf } from '../../game/species.ts'
 import type { Animal } from '../../game/types.ts'
 import { lumps, Sculpt, shared } from '../sculpt.ts'
@@ -104,13 +105,19 @@ export class Snail extends Creature {
   protected pose(a: Animal, s: Scene, dt: number) {
     const { size, at } = this
     if (!this.body.parent && this.object.parent) this.object.parent.add(this.body, this.shell)
+    const { w, d, h } = HOMES[s.tank.home]
     const long = size * 1.05
     up.set(0, 1, 0).applyQuaternion(this.turn)
     along.set(0, 0, 1).applyQuaternion(this.turn)
     if (!this.trail || Math.abs(this.long - long) > 0.02) {
       this.trail = new Trail(long + 0.1, 0.02)
       this.long = long
-      this.trail.fill(at, along.clone().negate(), up, () => {})
+      this.trail.fill(at, along.clone().negate(), up, p => {
+        const pad = size * 0.17
+        p.x = THREE.MathUtils.clamp(p.x, pad - w / 2, w / 2 - pad)
+        p.z = THREE.MathUtils.clamp(p.z, pad - d / 2, d / 2 - pad)
+        p.y = THREE.MathUtils.clamp(p.y, topAt(s.tank, p.x, p.z), h - 0.025)
+      })
     }
     this.trail.push(at, up)
     const { act, t } = a
@@ -146,7 +153,10 @@ export class Snail extends Creature {
         const x = Math.cos(b), y = Math.sin(b)
         const lift = y > 0 ? y ** 0.85 * tall * (1 + 0.036 * Math.cos(2.8 * i + (j % 2) * 2.1)) : y * 0.012 * size + ripple
         p1.copy(centre).addScaledVector(side, -x * wide * (y > 0 ? 1 - y * 0.12 : 1.06)).addScaledVector(up, lift + 0.014 * size)
-        pos.setXYZ(i * (SIDES + 1) + j, p1.x, p1.y, p1.z)
+        pos.setXYZ(i * (SIDES + 1) + j,
+          THREE.MathUtils.clamp(p1.x, -w / 2, w / 2),
+          THREE.MathUtils.clamp(p1.y, 0, h),
+          THREE.MathUtils.clamp(p1.z, -d / 2, d / 2))
       }
     }
     pos.needsUpdate = true
@@ -161,6 +171,10 @@ export class Snail extends Creature {
     turned.setFromRotationMatrix(m)
     tilt.setFromEuler(TILT.set(-1.2 + Math.sin(s.time * 1.4 + a.id) * 0.02 * out, Math.PI + 0.5, 0))
     centre.addScaledVector(up, size * (0.185 + 0.03 * out)).addScaledVector(along, size * 0.12)
+    const margin = size * 0.26
+    centre.x = THREE.MathUtils.clamp(centre.x, margin - w / 2, w / 2 - margin)
+    centre.z = THREE.MathUtils.clamp(centre.z, margin - d / 2, d / 2 - margin)
+    centre.y = Math.min(centre.y, h - margin)
     this.shell.matrix.compose(centre, turned.multiply(tilt), scale.setScalar(size * 0.94))
     this.shell.matrixWorldNeedsUpdate = true
 

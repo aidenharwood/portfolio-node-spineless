@@ -243,8 +243,8 @@ export class TankView {
     this.mess.sync(t.mess.filter((m) => m.kind !== 'skin' || !this.spidery(m.of?.species)))
     this.clutches.sync(t.clutches)
 
-    this.smooth.start()
-    this.hairy.start()
+    this.smooth.start(HOMES[t.home])
+    this.hairy.start(HOMES[t.home])
     const scene: Scene = { ...s, below: this.below, smooth: this.smooth, hairy: this.hairy, tank: t }
     const here = new Set<number>()
     for (const a of t.animals) {
