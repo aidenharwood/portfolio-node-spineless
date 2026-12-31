@@ -38,16 +38,30 @@ export class Panels {
   get isOpen() { return this.box.open }
   close() { this.portraits.disconnect(); this.box.close() }
 
-  // Build only the portraits in or near the viewport. Rendering the whole
-  // collection upfront blocks the shop on slower graphics hardware.
-  private readonly portraits = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const img = entry.target as HTMLImageElement
-      if (!entry.isIntersecting || !img.isConnected) continue
-      this.portraits.unobserve(img)
-      img.src = this.stage.portrait('animal', img.dataset.species!)
+  // Separate observers so opening a dialog doesn't cancel the Arrange strip.
+  private readonly pending = new Set<HTMLImageElement>()
+  private observer() {
+    return new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const img = entry.target as HTMLImageElement
+        if (entry.isIntersecting && img.isConnected) this.pending.add(img)
+        else this.pending.delete(img)
+      }
+    }, { rootMargin: '80px' })
+  }
+  private readonly portraits = this.observer()
+  readonly decorPreviews = this.observer()
+
+  // One preview per frame, before the main pass redraws the canvas.
+  preview() {
+    for (const img of this.pending) {
+      this.pending.delete(img)
+      if (!img.isConnected || img.hasAttribute('src')) continue
+      const { species, home, piece } = img.dataset
+      img.src = this.stage.portrait(species ? 'animal' : home ? 'home' : 'decor', (species ?? home ?? piece)!)
+      break
     }
-  }, { rootMargin: '120px' })
+  }
 
   private open(kind: string, title: string, ...nodes: (Node | string)[]) {
     this.portraits.disconnect()
@@ -93,7 +107,7 @@ export class Panels {
       for (const id of Object.keys(HOMES) as HomeId[]) {
         const h = HOMES[id]
         const who = GROUPS.filter(s => SPECIES[s].homes.includes(id)).map(s => GROUP_NAMES[s].toLowerCase())
-        grid.append(el('article', 'item', el('div', 'thumb', el('img', { src: this.stage.portrait('home', id), alt: '', width: '240', height: '180' })),
+        grid.append(el('article', 'item', el('div', 'thumb', el('img', { 'data-home': id, alt: '', width: '240', height: '180' })),
           el('div', {}, el('h3', {}, h.name), el('p', {}, h.about), el('p', 'needs', `Suits ${who.slice(0, -1).join(', ')} and ${who.at(-1)}.`),
             button(`Buy for ${money(h.price)}`, () => { const t = game.buyHome(id); if (typeof t === 'string') this.say(t); else { this.close(); this.goTo(t) } }, { class: 'main', disabled: free < 0 || game.s.money < h.price }))))
       }
@@ -110,7 +124,7 @@ export class Panels {
         el('div', 'row', button('Move to a home', () => this.move(a), { class: 'main' }), button(`Sell for ${money(game.worth(a))}`, () => { game.sell([a]); this.catalogue('pots') })))))
     }
     this.open('catalogue', 'Catalogue', strip, grid)
-    for (const img of grid.querySelectorAll('img[data-species]')) this.portraits.observe(img)
+    for (const img of grid.querySelectorAll('img[data-species], img[data-home]')) this.portraits.observe(img)
   }
 
   move(a: Animal) { this.destination(`Where’s ${a.name} going?`, a.species, 1, a, (to) => this.game.move(a, to)) }
@@ -232,6 +246,6 @@ export class Panels {
   }
 
   decorShop(pick: (id: keyof typeof DECOR) => void): Node[] {
-    return (Object.keys(DECOR) as (keyof typeof DECOR)[]).map((id) => button(el('img', { src: this.stage.portrait('decor', id), alt: '', width: '80', height: '60' }), () => pick(id), { class: 'bit', 'data-decor': id, title: DECOR[id].about }, el('span', {}, DECOR[id].name), el('b', {}, money(DECOR[id].price))))
+    return (Object.keys(DECOR) as (keyof typeof DECOR)[]).map((id) => button(el('img', { 'data-piece': id, alt: '', width: '80', height: '60' }), () => pick(id), { class: 'bit', 'data-decor': id, title: DECOR[id].about }, el('span', {}, DECOR[id].name), el('b', {}, money(DECOR[id].price))))
   }
 }

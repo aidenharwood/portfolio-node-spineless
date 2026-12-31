@@ -40,6 +40,7 @@ function shell(animal: Pick<Animal, 'species' | 'genes'>) {
         const flame = lumps(a * 2.3 + Math.sin(b * 2) * 0.5, Math.sin(b) * 1.4, Math.cos(b) + 3) + 0.3 * Math.sin(a * 5.2 + Math.sin(b) * 1.2)
         out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(flame, 0.02, 0.22) * 0.94)
         if (animal.species === 'grove') out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(Math.cos(6 * b), 0.17, 0.82))
+        if (animal.species === 'dune') out.copy(base).lerp(stripe, 0.74 * THREE.MathUtils.smoothstep(Math.cos(9 * b + flame), 0.78, 0.99))
         if (animal.species === 'roman') out.copy(base).lerp(stripe, 0.25 + 0.19 * Math.cos(4 * b) + 0.1 * flame)
         if (animal.species === 'whiteLip') out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(Math.cos(5 * b), 0.62, 0.93))
         if (animal.species === 'garden') out.lerp(stripe, 0.42 * Math.max(0, Math.cos(b * 5)))

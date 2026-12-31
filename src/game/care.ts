@@ -1,5 +1,5 @@
 import type { Game } from './game.ts'
-import { topAt } from './decor.ts'
+import { isMoss, topAt } from './decor.ts'
 import { canHang, court, pairReady, takeToMoult } from './mind.ts'
 import { between, pick } from './rng.ts'
 import { groupOf, adultStage, isAdult, SPECIES } from './species.ts'
@@ -15,7 +15,7 @@ export const roomTemp = (hour: number) => 19 + 1.8 * Math.sin(((hour - 9) / 24) 
 
 /** What the tank settles at if left, and how fast it gets there */
 export function drying(t: Tank): { settles: number; rate: number } {
-  const moss = t.decor.filter((d) => d.kind === 'moss').length
+  const moss = t.decor.filter((d) => isMoss(d.kind)).length
   const settles = 44 + (t.decor.some((d) => d.kind === 'dish') ? 8 : 0) + { coir: 0, leafy: 4, sand: -5 }[t.ground]
   const rate = (0.008 + 0.011 * t.vent + 0.005 * t.heat) * { coir: 1, leafy: 0.85, sand: 1.25 }[t.ground] * Math.max(0.55, 1 - moss * 0.18) * (t.home === 'tub' ? 0.85 : 1)
   return { settles, rate }
@@ -37,7 +37,7 @@ export function issues(a: Animal, t: Tank): Issue[] {
   add('crowded', 'Crowded', (t.animals.length / roomFor(t, a.species) - 1.05) * (sp.loner ? 0.5 : 1.4))
   if (sp.digs && !t.deep) add('shallow', 'Soil too shallow to dig', 0.3)
   if (!sp.homes.includes(t.home)) add('home', 'Wrong sort of home', 0.35)
-  for (const kind of sp.wants) if (!t.decor.some((d) => d.kind === kind)) add(kind, { cork: 'Nowhere to hide', branch: 'Nothing to climb', moss: 'Would like some moss', dish: 'No water dish' }[kind as string] ?? 'Missing something', kind === 'moss' ? 0.1 : 0.2)
+  for (const kind of sp.wants) if (!t.decor.some((d) => d.kind === kind || (kind === 'moss' && isMoss(d.kind)))) add(kind, { cork: 'Nowhere to hide', branch: 'Nothing to climb', moss: 'Would like some moss', dish: 'No water dish' }[kind as string] ?? 'Missing something', kind === 'moss' ? 0.1 : 0.2)
   return list.sort((x, y) => y.bad - x.bad)
 }
 

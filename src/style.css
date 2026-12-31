@@ -401,3 +401,4 @@ td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-height: 32rem) and (max-width: 41rem) {
   .in-tank #leave, .in-tank #card-button { font-size: 0; padding: 0; gap: 0; }
 }
+img:is([data-piece], [data-species], [data-home]):not([src]) { visibility: hidden; }

@@ -36,7 +36,11 @@ function model(a: Pick<Animal, 'species' | 'genes'>, pattern: number, half: bool
       const fleck = lumps(n.x * 12, n.z * 5, z * 26)
       out.multiplyScalar((0.78 + 0.22 * fleck) * (1 - 0.65 * THREE.MathUtils.smoothstep(n.z, 0.22, 0.85)))
       if (Math.abs(Math.abs(n.x) - 0.64) < 0.07 && n.y > 0.35) out.lerp(edge, 0.38)
-      if (a.species === 'rough') {
+      if (a.species === 'clown' && paint) {
+        out.copy(plate)
+        if (Math.abs(n.x) > 0.8) out.set(paint[2])
+        else if (n.y > 0.35 && Math.hypot(Math.min(Math.abs(n.x), Math.abs(Math.abs(n.x) - 0.54)), n.z * 0.32) < 0.16) out.copy(edge)
+      } else if (a.species === 'rough') {
         out.copy(plate).multiplyScalar(0.7 + fleck * 0.6)
         if (fleck > 0.36) out.lerp(edge, 0.9)
       } else if (a.species === 'powder') {

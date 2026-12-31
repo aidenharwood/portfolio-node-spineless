@@ -26,7 +26,8 @@ export class Stage {
   readonly room = new Room()
   private readonly game: Game
   private readonly views = new Map<number, TankView>()
-  private readonly lens = new Lens()
+  private readonly mobile = matchMedia('(pointer: coarse)').matches
+  private readonly lens = new Lens(this.mobile)
   private readonly sky = new THREE.HemisphereLight('#fff4e4', '#6a5a52', 1)
   private readonly sun = new THREE.SpotLight('#ffe2b8', 0, 40, 0.42, 0.25, 0)
   private readonly lampLight = new THREE.SpotLight('#ffedd2', 0, 9, 1.12, 0.85, 1.5)
@@ -66,7 +67,7 @@ export class Stage {
     this.renderer.toneMappingExposure = 1
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
-    this.ratio = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)
+    this.ratio = Math.min(devicePixelRatio, this.mobile ? 1.5 : 2)
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture
     this.scene.background = new THREE.Color('#2c4442')
@@ -76,13 +77,13 @@ export class Stage {
     this.sun.target.position.set(1, 3.4, -1)
     this.sun.map = windowLight()
     this.sun.castShadow = true
-    this.sun.shadow.mapSize.set(2048, 2048)
+    this.sun.shadow.mapSize.setScalar(this.mobile ? 1024 : 2048)
     this.sun.shadow.bias = -0.0004
     this.sun.shadow.normalBias = 0.03
     this.sun.shadow.camera.near = 5
     this.sun.shadow.radius = 3
     this.lampLight.castShadow = true
-    this.lampLight.shadow.mapSize.set(1536, 1536)
+    this.lampLight.shadow.mapSize.setScalar(this.mobile ? 1024 : 1536)
     this.lampLight.shadow.bias = -0.0006
     this.lampLight.shadow.normalBias = 0.012
     this.lampLight.shadow.camera.near = 0.1
@@ -336,8 +337,8 @@ export class Stage {
 
   /** Gives up some sharpness if the frames are coming slowly */
   private pacing(dt: number) {
-    // A frame this long is a tab in the background, not a slow machine
-    if (dt > 0.09 || this.time < 3) return
+    // Include sustained slow frames even at the simulation’s 100 ms limit.
+    if (document.hidden || this.time < 3) return
     this.slow = this.slow * 0.97 + dt * 0.03
     if (this.frames % 90 || !this.frames) return
     if (this.slow > 0.027 && this.ratio > 0.7) { this.ratio = Math.max(0.7, this.ratio * 0.82); this.resize() }
@@ -459,20 +460,23 @@ export class Stage {
     const camera = new THREE.PerspectiveCamera(26, 4 / 3, 0.05, 40)
     const tank: Tank = { id: 0, slot: 0, home: (kind === 'home' ? id : 'tank') as HomeId, label: '', ground: 'coir', deep: false, humidity: 55, temp: 22, heat: 0, vent: 1, mould: 0, springtails: false, timer: false, decor: [], animals: [], prey: [], food: [], mess: [], clutches: [], hammock: null }
     let size = 1, y = 0.1
-    const limbs = [new Limbs(900, 'smooth'), new Limbs(130, 'hairy')] as const
+    const transient: { dispose(): void }[] = []
     if (kind === 'animal') {
       const group = groupOf(id as SpeciesId)
       // Browsing pictures must not consume IDs or random draws in the player's game.
       const studio = new Game({ ...this.game.s, tanks: [], pots: [] })
       const a = studio.make(id as SpeciesId, { id: 3, stage: adultStage(id as SpeciesId), genes: [[0, 0], [0, 0]], sex: 'f' })
-      Object.assign(a, { at: [0, soilDepth(tank), 0], dir: [0.62, 0, 0.78], act: group === 'mantis' ? 'sway' : group === 'snail' ? 'stare' : group === 'stick' ? 'sway' : 'stare' })
+      Object.assign(a, { at: [0, soilAt(tank, 0, 0), 0], dir: [0.62, 0, 0.78], act: group === 'mantis' ? 'sway' : group === 'snail' ? 'stare' : group === 'stick' ? 'sway' : 'stare' })
       const c = makeCreature(a)
-      scene.add(c.object, limbs[0].mesh, limbs[1].mesh)
-      for (let i = 0; i < 90; i++) { for (const l of limbs) l.start(); c.update(a, { dt: 0.05, time: 1 + i * 0.05, pace: 1, smooth: limbs[0], hairy: limbs[1], tank, gaze: null, near: true }) }
-      for (const l of limbs) l.finish()
-      size = bodyLength(a) * ({ millipede: 0.82, tarantula: 1.45, stick: 1.15, isopod: 1.35, scorpion: 1.1, snail: 1.25 }[group as string] ?? 1.3)
-      y = soilDepth(tank) + bodyLength(a) * ({ snail: 0.22, mantis: 0.16, scorpion: 0.13, jumper: 0.12 }[group as string] ?? 0.05)
-      if (group === 'millipede') camera.userData.x = -bodyLength(a) * 0.215
+      const smooth = new Limbs(900, 'smooth'), hairy = new Limbs(130, 'hairy')
+      transient.push(c, smooth, hairy)
+      scene.add(c.object, smooth.mesh, hairy.mesh)
+      for (let i = 0; i < 90; i++) { smooth.start(); hairy.start(); c.update(a, { dt: 0.05, time: 1 + i * 0.05, pace: 1, smooth, hairy, tank, gaze: null, near: true }) }
+      smooth.finish()
+      hairy.finish()
+      size = bodyLength(a) * ({ millipede: 1.06, tarantula: 1.45, stick: 1.15, isopod: 1.35, scorpion: 1.1, snail: 1.25 }[group as string] ?? 1.3)
+      y = soilAt(tank, 0, 0) + bodyLength(a) * ({ snail: 0.22, mantis: 0.16, scorpion: 0.13, jumper: 0.12 }[group as string] ?? 0.05)
+      if (group === 'millipede') camera.userData.x = -bodyLength(a) * 0.29
     } else if (kind === 'decor') {
       const m = decorModel({ id: 2, kind: id as DecorId, x: 0, z: 0, yaw: -0.5 }, tank)
       scene.add(m)
@@ -482,6 +486,7 @@ export class Stage {
       y = 0
     } else {
       const view = new TankView(tank)
+      transient.push(view)
       view.update({ dt: 0.1, time: 1, pace: 1, gaze: null, near: true }, 1, '', null)
       view.object.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry && o.position.y < 0) o.visible = false })
       scene.add(view.object)
@@ -492,7 +497,14 @@ export class Stage {
     camera.position.set(x, y + size * 1.05, size * 2.15)
     camera.lookAt(x, y, 0)
     const { renderer } = this
-    renderer.setSize(480, 360, false)
+    // Draw the preview into a corner and copy it before the next frame.
+    // Keep the full-size canvas and its depth buffers allocated.
+    const width = Math.min(renderer.domElement.width, Math.floor(renderer.domElement.height * 4 / 3), kind === 'decor' ? 240 : 480)
+    const height = Math.floor(width * 0.75)
+    const viewport = renderer.getViewport(new THREE.Vector4())
+    renderer.setViewport(0, 0, width, height)
+    renderer.setScissor(0, 0, width, height)
+    renderer.setScissorTest(true)
     renderer.setClearColor('#000000', 0)
     renderer.setClearAlpha(0)
     renderer.setRenderTarget(null)
@@ -501,11 +513,12 @@ export class Stage {
     const c = document.createElement('canvas')
     c.width = 240
     c.height = 180
-    c.getContext('2d')!.drawImage(renderer.domElement, 0, 0, 240, 180)
+    c.getContext('2d')!.drawImage(renderer.domElement, 0, renderer.domElement.height - height, width, height, 0, 0, 240, 180)
+    renderer.setScissorTest(false)
+    renderer.setViewport(viewport)
     const url = c.toDataURL('image/webp', 0.86)
     this.portraits.set(key, url)
-    for (const l of limbs) l.dispose()
-    this.resize()
+    for (const resource of transient) resource.dispose()
     return url
   }
 }

@@ -1,6 +1,6 @@
 import { groupOf } from '../game/species.ts'
 import * as THREE from 'three'
-import { CORK, HOMES, perchPoints, soilAt, STONES } from '../game/decor.ts'
+import { CORK, HOMES, perchPoints, soilAt, SLATE, STONES } from '../game/decor.ts'
 import { makeRng } from '../game/rng.ts'
 import type { Clutch, Decor, FoodItem, Mess, Tank } from '../game/types.ts'
 import { lumps, Sculpt, shared } from './sculpt.ts'
@@ -137,6 +137,98 @@ function moss(seed: number): THREE.BufferGeometry {
 }
 
 const models: Partial<Record<Decor['kind'], () => THREE.BufferGeometry>> = {
+  bromeliad: () => {
+    const s = new Sculpt()
+    for (let i = 0; i < 21; i++) {
+      const t = i / 21
+      s.add(leaf(0.42 - 0.14 * t, 0.105, 0.62 - 0.56 * t), (v, c) => {
+        c.set(i < 12 ? '#427435' : '#cf2828').multiplyScalar(0.67 + v.z * 1.6)
+        if (Math.abs(v.x) < 0.003) c.lerp(out.set('#ffdd68'), 0.25)
+      }, { ry: i * 2.4, rx: -0.87 - t * 0.65, y: t * 0.15 })
+    }
+    return s.build()
+  },
+  rosette: () => {
+    const s = new Sculpt()
+    for (let i = 0; i < 25; i++) {
+      const t = i / 25, a = i * 2.4, r = 0.114 * (1 - t)
+      s.blob(0.059 - t * 0.03, 0.029, 0.115 - t * 0.062, (n, c) => {
+        c.set('#73a494').lerp(out.set('#d5eabc'), 0.4 * Math.max(0, n.y))
+        if (n.z > 0.81) c.set('#db8295')
+      }, { detail: 12, x: r * Math.sin(a), z: r * Math.cos(a), y: 0.054 + t * 0.1, ry: a, rx: -0.35 - t,
+        warp: (n, p) => { p.x *= 1 - n.z ** 4 * 0.8; p.y += 0.026 * n.z ** 2 } })
+    }
+    return s.build()
+  },
+  orchid: () => {
+    const s = new Sculpt()
+    for (let i = 0; i < 6; i++) s.add(leaf(0.27, 0.136, 0.52), '#44733a', { ry: i * 2.4, rx: -0.69 - i * 0.08 })
+    s.tube([[0, 0, 0], [-0.05, 0.3, 0], [0, 0.53, 0], [0.24, 0.61, 0]], 0.012, 0.006, '#677437')
+    for (const [x, y, scale] of [[-0.04, 0.43, 1], [0.055, 0.56, 0.84], [0.21, 0.61, 0.65]] as const) {
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 0.4
+        s.blob(0.049 * scale, 0.066 * scale, 0.017, (n, c) => c.set('#fff3fa').lerp(out.set('#c25791'), Math.max(0, -n.y)),
+          { x: x - Math.sin(a) * 0.054 * scale, y: y + Math.cos(a) * 0.054 * scale, z: 0.018, rz: a, detail: 12 })
+      }
+      s.blob(0.033, 0.024, 0.035, '#c42c65', { x, y: y - 0.018, z: 0.04, detail: 12 })
+        .blob(0.015, 0.015, 0.021, '#ffba36', { x, y, z: 0.06, detail: 10 })
+    }
+    return s.build()
+  },
+  sphagnum: () => {
+    const s = new Sculpt(), rng = makeRng(473)
+    s.blob(0.34, 0.085, 0.32, '#697339', { detail: 20 })
+    for (let i = 0; i < 145; i++) {
+      const a = i * 2.4, r = 0.33 * Math.sqrt(i / 145)
+      s.blob(0.035, 0.045, 0.042, rng() < 0.3 ? '#c3b459' : '#93a638',
+        { x: r * Math.sin(a), z: r * Math.cos(a), y: 0.072 - r * r * 0.48 + 0.025 * rng(), detail: 6, rz: a })
+    }
+    return s.build()
+  },
+  slate: () => {
+    const s = new Sculpt()
+    for (const [x, r, h] of SLATE) {
+      s.add(new THREE.CylinderGeometry(r, r + 0.008, 0.095, 11), (p, c) => {
+        c.set(p.y > 0 ? '#797d90' : '#394151').multiplyScalar(0.92 + 0.15 * lumps(p.x * 24, h * 32, p.z * 24))
+      }, { x, y: h - 0.0325, ry: h * 9 })
+    }
+    return s.build()
+  },
+  amethyst: () => {
+    const s = new Sculpt()
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, h = 0.44 - i * 0.039, r = Math.sqrt(i) * 0.055
+      const crystal = new THREE.CylinderGeometry(0.068, 0.071, h, 6, 4)
+      const p = crystal.getAttribute('position')
+      for (let j = 0; j < p.count; j++) if (p.getY(j) > h * 0.45) p.setXYZ(j, 0, h * 0.5 + 0.04, 0)
+      crystal.computeVertexNormals()
+      s.add(crystal, (v, c) => c.set('#492683').lerp(out.set('#e1beff'), Math.min(1, 0.48 + v.y / h)),
+        { x: Math.cos(a) * r, y: h * 0.42, z: Math.sin(a) * r, rz: -Math.cos(a) * r * 2, rx: Math.sin(a) * r * 2 })
+    }
+    return s.build()
+  },
+  lantern: () => {
+    const s = new Sculpt()
+    for (const [y, r, base, h] of [[0.05, 0.12, 0.17, 0.11], [0.17, 0.06, 0.075, 0.16], [0.26, 0.15, 0.1, 0.06], [0.49, 0.047, 0.22, 0.1]] as const) {
+      s.add(new THREE.CylinderGeometry(r, base, h, 8), '#77796d', { y })
+    }
+    s.blob(0.044, 0.054, 0.044, '#646454', { y: 0.58, detail: 12 })
+      .add(new THREE.BoxGeometry(0.174, 0.15, 0.174), '#ffc65c', { y: 0.365 })
+    for (const x of [-0.09, 0.09]) for (const z of [-0.09, 0.09]) s.add(new THREE.BoxGeometry(0.036, 0.16, 0.036), '#484742', { x, z, y: 0.365 })
+    return s.build()
+  },
+  cottage: () => {
+    const s = new Sculpt()
+    s.add(new THREE.CylinderGeometry(0.17, 0.209, 0.32, 20), '#ffdfab', { y: 0.155 })
+      .blob(0.29, 0.21, 0.29, '#b63427', { y: 0.32, warp: (n, p) => { if (n.y < 0) p.y *= 0.16 } })
+      .blob(0.086, 0.13, 0.027, '#397077', { y: 0.09, z: 0.192, detail: 16 })
+      .blob(0.015, 0.015, 0.015, '#ffbb39', { x: 0.046, y: 0.1, z: 0.217, detail: 8 })
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4, r = 0.27 * Math.sqrt(i / 13)
+      s.blob(0.034, 0.023, 0.034, '#fff4cd', { x: Math.sin(a) * r, z: Math.cos(a) * r, y: 0.32 + 0.21 * Math.sqrt(1 - (r / 0.29) ** 2), detail: 8 })
+    }
+    return s.build()
+  },
   stones: () => { const s = new Sculpt(); for (const [i, [x, z, r, h]] of STONES.entries()) s.blob(r, h, r * 0.9, (n, c) => c.set(['#8b8a86', '#a39c8f', '#75777a'][i]!).multiplyScalar(0.85 + lumps(n.x * 6, n.y * 6, n.z * 6) * 0.2), { x, z, detail: 26, bump: (n) => lumps(n.x * 2.4 + i, n.y * 2.4, n.z * 2.4) * 0.07 }); return s.build() },
   mushroom: () => { const s = new Sculpt(); for (const [x, z, h, r, lean] of [[0, 0, 0.3, 0.11, 0.1], [0.12, 0.05, 0.19, 0.075, -0.2], [-0.08, 0.1, 0.14, 0.055, 0.25], [0.03, 0.14, 0.09, 0.04, 0]] as const) { s.tube([[x, 0, z], [x + lean * 0.1, h * 0.5, z], [x + lean * 0.14, h, z]], r * 0.24, r * 0.16, '#efe3cc', 8, 8).blob(r, r * 0.62, r, (n, c) => { c.set(n.y < 0 ? '#e7cfae' : '#c8452c'); if (n.y > 0.15 && lumps(n.x * 9, n.z * 9, x * 30) > 0.42) c.set('#fff3e0') }, { x: x + lean * 0.14, y: h, z, detail: 20, bump: (n) => (n.y < 0 ? -0.35 * -n.y : 0) }) } return s.build() },
   skull: () => { const s = new Sculpt(); s.blob(0.21, 0.2, 0.25, '#e9dfc9', { y: 0.27, z: -0.03, detail: 28, bump: (n) => -0.16 * Math.max(0, n.z) * Math.max(0, -n.y + 0.2) }).blob(0.13, 0.12, 0.12, '#e3d7be', { y: 0.12, z: 0.12, detail: 18 }); for (const x of [1, -1]) s.blob(0.062, 0.058, 0.05, '#2a211b', { x: x * 0.08, y: 0.24, z: 0.185, detail: 14 }); s.blob(0.024, 0.04, 0.03, '#2a211b', { y: 0.165, z: 0.215, detail: 8 }); for (let i = 0; i < 6; i++) s.blob(0.016, 0.028, 0.016, '#f5eddb', { x: (i - 2.5) * 0.031, y: 0.065, z: 0.215 - Math.abs(i - 2.5) * 0.012, detail: 8 }); return s.build() },
@@ -177,7 +269,7 @@ export function decorModel(d: Decor, t: Tank): THREE.Object3D {
     else if (d.kind === 'fern') mesh(fern(d.id), leafy)
     else if (d.kind === 'ivy') mesh(pothos(d.id), leafy)
     else if (d.kind === 'moss') mesh(moss(d.id), matt)
-    else mesh(shared(d.kind, models[d.kind]!), d.kind === 'dish' || d.kind === 'gnome' || d.kind === 'mushroom' ? shiny : matt)
+    else mesh(shared(d.kind, models[d.kind]!), d.kind === 'dish' || d.kind === 'gnome' || d.kind === 'amethyst' || d.kind === 'mushroom' ? shiny : matt)
     if (d.kind === 'dish') {
       const w = new THREE.Mesh(shared('water', () => new THREE.LatheGeometry([
         new THREE.Vector2(0.249, 0.007), new THREE.Vector2(0.237, 0.001), new THREE.Vector2(0.22, 0), new THREE.Vector2(0, 0),

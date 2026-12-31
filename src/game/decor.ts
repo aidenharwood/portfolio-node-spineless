@@ -25,6 +25,14 @@ export const DECOR: Record<DecorId, DecorKind> = {
   castle: { name: 'Small castle', price: 7, about: 'Meant for goldfish. Nobody has complained.', r: 0.36, solid: true, silly: true },
   deckchair: { name: 'Tiny deckchair', price: 6, about: 'Not one animal has ever used it.', r: 0.28, solid: true, silly: true },
   gnome: { name: 'Gnome', price: 8, about: 'Keeps an eye on things.', r: 0.18, solid: true, silly: true },
+  bromeliad: { name: 'Bromeliad', price: 6, about: 'A scarlet crown above a fan of arching leaves.', r: 0.34 },
+  rosette: { name: 'Echeveria', price: 4, about: 'A blue-green succulent with pink tips.', r: 0.24 },
+  orchid: { name: 'Moth orchid', price: 7, about: 'A spray of pale flowers on a curved stem.', r: 0.28 },
+  sphagnum: { name: 'Sphagnum', price: 3, about: 'Counts as moss and slows drying.', r: 0.35 },
+  slate: { name: 'Slate steps', price: 4, about: 'Three walkable terraces of blue-grey slate.', r: 0.38 },
+  amethyst: { name: 'Amethyst', price: 6, about: 'A cluster of violet crystals.', r: 0.24, solid: true },
+  lantern: { name: 'Stone lantern', price: 7, about: 'A miniature garden lantern with amber windows.', r: 0.23, solid: true },
+  cottage: { name: 'Fairy cottage', price: 8, about: 'A round door under a mushroom cap. No rent due.', r: 0.31, solid: true, silly: true },
 }
 export const DECOR_ORDER = Object.keys(DECOR) as DecorId[]
 
@@ -65,6 +73,10 @@ export function toWorld(d: Decor, x: number, z: number): [number, number] {
   return [d.x + x * c + z * s, d.z - x * s + z * c]
 }
 
+export const isMoss = (kind: DecorId) => kind === 'moss' || kind === 'sphagnum'
+// Local x, radius and top. Shared by the collision surface and the model.
+export const SLATE = [[0, 0.34, 0.08], [-0.06, 0.25, 0.16], [-0.12, 0.16, 0.24]] as const
+
 /** Height of whatever you'd be standing on */
 export function topAt(t: Tank, x: number, z: number): number {
   let y = soilAt(t, x, z)
@@ -78,7 +90,12 @@ export function topAt(t: Tank, x: number, z: number): number {
         const k = 1 - ((lx - sx) ** 2 + (lz - sz) ** 2) / (r * r)
         if (k > 0) y = Math.max(y, soilAt(t, d.x, d.z) + Math.sqrt(k) * h)
       }
-    } else if (d.kind === 'moss') {
+    } else if (d.kind === 'slate') {
+      const [lx, lz] = toLocal(d, x, z)
+      for (const [offset, r, h] of SLATE) {
+        if ((lx - offset) ** 2 + lz ** 2 < r * r) y = Math.max(y, soilAt(t, d.x, d.z) + h)
+      }
+    } else if (isMoss(d.kind)) {
       const k = 1 - ((x - d.x) ** 2 + (z - d.z) ** 2) / 0.13
       if (k > 0) y += Math.sqrt(k) * 0.07
     } else if (d.kind === 'dish') {
