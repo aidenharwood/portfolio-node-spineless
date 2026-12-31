@@ -30,7 +30,8 @@ export class Stick extends Creature {
       const s = new Sculpt()
       s.blob(0.024, 0.021, 0.034, this.coat.body, { z: 0.433, detail: 16 })
       for (const side of [-1, 1]) {
-        if (a.species === 'annam') s.tube([[side * 0.012, 0.012, 0.433], [side * 0.021, 0.046, 0.451]], 0.008, 0.001, this.coat.foot)
+        if (a.species === 'blackBeauty') s.blob(0.013, 0.009, 0.042, this.coat.band, { x: side * 0.014, y: 0.019, z: 0.16 })
+        if (a.species === 'annam' || a.species === 'sunny') s.tube([[side * 0.012, 0.012, 0.433], [side * 0.021, 0.046, 0.451]], 0.008, 0.001, this.coat.foot)
         s.blob(0.0085, 0.009, 0.01, '#241e15', { x: side * 0.021, y: 0.006, z: 0.443, detail: 10 })
         s.tube([[side * 0.014, 0.013, 0.431], [side * 0.012, 0.011, 0.38], [side * 0.009, 0.012, 0.332]], 0.003, 0.001, this.coat.band)
       }

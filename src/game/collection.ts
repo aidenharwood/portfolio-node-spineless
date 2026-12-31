@@ -90,4 +90,84 @@ export const additions = {
     about: 'A charcoal saddle, pale limbs and a long tail. Give this excavator a deep bed.',
     colour: 'Sandstone', feature: 'Desert lantern', price: 40, unlock: 18, size: 1.24, speed: 0.36, humidity: [30, 55], temp: [22, 32],
   },
+  rough: {
+    group: 'isopod', name: 'Rough woodlouse', many: 'rough woodlice', latin: 'Porcellio scaber',
+    about: 'Old brickwork in miniature. The rough grey plates are dusted with rusty spots.',
+    colour: 'Granite', feature: 'Under the paving', price: 8, unlock: 0, size: 0.27, speed: 0.19, humidity: [50, 77], temp: [16, 26],
+  },
+  powder: {
+    group: 'isopod', name: 'Powder blue isopod', many: 'powder blue isopods', latin: 'Porcellionides pruinosus',
+    about: 'A blue bloom covers the back. Blink and the whole lot have made for cover.',
+    colour: 'Powder blue', feature: 'Blue hour', price: 14, unlock: 3, size: 0.23, speed: 0.3, humidity: [49, 78], temp: [20, 29],
+  },
+  blackBeauty: {
+    group: 'stick', name: 'Black beauty stick insect', many: 'black beauty stick insects', latin: 'Peruphasma schultei',
+    about: 'A velvet black twig with a fine pair of red shoulder patches.',
+    colour: 'Velvet', feature: 'A flash of red', price: 28, unlock: 26, size: 1.18, speed: 0.13, humidity: [60, 80], temp: [20, 26],
+  },
+  sunny: {
+    group: 'stick', name: 'Sunny stick insect', many: 'Sunny stick insects', latin: 'Sungaya inexpectata',
+    about: 'A walking scrap of bark with pale joints and a habit of freezing mid-stride.',
+    colour: 'Bark', feature: 'Perfect stillness', price: 18, unlock: 9, size: 1.37, speed: 0.15, humidity: [63, 85], temp: [21, 28],
+  },
+  roman: {
+    group: 'snail', name: 'Roman snail', many: 'Roman snails', latin: 'Helix pomatia',
+    about: 'A heavy chestnut spiral rides on a broad grey foot. Takes the scenic route.',
+    colour: 'Chestnut', feature: 'Slow ascent', price: 20, unlock: 11, size: 0.87, speed: 0.064, humidity: [68, 90], temp: [17, 25],
+  },
+  whiteLip: {
+    group: 'snail', name: 'White-lipped snail', many: 'white-lipped snails', latin: 'Cepaea hortensis',
+    about: 'A pale rim finishes a little lemon shell circled by dark ribbons.',
+    colour: 'Lemon', feature: 'Fine china', price: 11, unlock: 4, size: 0.56, speed: 0.083, humidity: [65, 88], temp: [16, 25],
+  },
+  redBack: {
+    group: 'jumper', name: 'Red-backed jumping spider', many: 'red-backed jumping spiders', latin: 'Phidippus johnsoni',
+    about: 'A scarlet cape makes this tiny hunter surprisingly easy to track.',
+    colour: 'Scarlet', feature: 'Little red coat', price: 29, unlock: 22, size: 0.43, speed: 0.59, humidity: [43, 70], temp: [20, 28],
+  },
+  tan: {
+    group: 'jumper', name: 'Tan jumping spider', many: 'tan jumping spiders', latin: 'Platycryptus undatus',
+    about: 'Look for a wavy line on the back and eight very attentive eyes.',
+    colour: 'Driftwood', feature: 'Ripple effect', price: 18, unlock: 8, size: 0.38, speed: 0.55, humidity: [48, 76], temp: [19, 28],
+  },
+  brazilBlack: {
+    group: 'tarantula', name: 'Brazilian black tarantula', many: 'Brazilian black tarantulas', latin: 'Grammostola pulchra',
+    about: 'A plush coat with a midnight sheen. Even the knees are black.',
+    colour: 'Midnight', feature: 'After lights out', price: 54, unlock: 35, size: 1.48, speed: 0.21, humidity: [51, 76], temp: [21, 28],
+  },
+  costaZebra: {
+    group: 'tarantula', name: 'Costa Rican zebra tarantula', many: 'Costa Rican zebra tarantulas', latin: 'Aphonopelma seemanni',
+    about: 'Cream bands break up eight dark legs. Count them as they emerge from the hide.',
+    colour: 'Pinstripe', feature: 'Crossing stripes', price: 34, unlock: 16, size: 1.31, speed: 0.31, humidity: [61, 82], temp: [22, 29],
+  },
+  olive: {
+    group: 'millipede', name: 'Giant olive millipede', many: 'giant olive millipedes', latin: 'Telodeinopus aoutii',
+    about: 'Polished olive armour and pale feet that ripple along like a travelling wave.',
+    colour: 'Olive', feature: 'The long way round', price: 26, unlock: 19, size: 2.04, speed: 0.28, humidity: [70, 88], temp: [22, 28],
+  },
+  desertMill: {
+    group: 'millipede', name: 'Desert millipede', many: 'desert millipedes', latin: 'Orthoporus ornatus',
+    about: 'A procession of warm copper rings. Likes a patch of damp soil beneath the dry crust.',
+    colour: 'Copper', feature: 'Copper coil', price: 31, unlock: 31, size: 1.85, speed: 0.22, humidity: [40, 67], temp: [21, 30],
+  },
+  lined: {
+    group: 'mantis', name: 'African lined mantis', many: 'African lined mantises', latin: 'Sphodromantis lineola',
+    about: 'A long green ambush hunter with folded forelegs. The head turns first.',
+    colour: 'Jade', feature: 'Green sentinel', price: 25, unlock: 17, size: 0.93, speed: 0.24, humidity: [51, 76], temp: [22, 30],
+  },
+  jewel: {
+    group: 'mantis', name: 'Jewelled flower mantis', many: 'jewelled flower mantises', latin: 'Creobroter gemmatus',
+    about: 'Ivory and green with bright markings. The perfect excuse for a close-up.',
+    colour: 'Pistachio', feature: 'Living brooch', price: 39, unlock: 40, size: 0.58, speed: 0.29, humidity: [62, 85], temp: [23, 30],
+  },
+  forest: {
+    group: 'scorpion', name: 'Asian forest scorpion', many: 'Asian forest scorpions', latin: 'Heterometrus spinifer',
+    about: 'A green-black shine catches the light along a pair of hefty pincers.',
+    colour: 'Obsidian', feature: 'Deep in the shade', price: 44, unlock: 28, size: 1.28, speed: 0.24, humidity: [73, 91], temp: [23, 30],
+  },
+  yellowTail: {
+    group: 'scorpion', name: 'Yellow-tailed scorpion', many: 'yellow-tailed scorpions', latin: 'Euscorpius flavicaudis',
+    about: 'A small dark scorpion with straw-coloured legs and a bright tail bulb.',
+    colour: 'Straw', feature: 'A little beacon', price: 27, unlock: 12, size: 0.67, speed: 0.32, humidity: [50, 76], temp: [18, 27],
+  },
 } satisfies Record<string, Addition>

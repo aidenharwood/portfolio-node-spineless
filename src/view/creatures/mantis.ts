@@ -54,6 +54,11 @@ export class Mantis extends Creature {
           const vein = Math.max(0, Math.cos(28 * (n.z + 0.42 * Math.abs(n.x)))) ** 6
           const edge = 1 - Math.abs(n.y)
           out.copy(pale).lerp(pink, 0.38 * vein + 0.55 * edge)
+          if (a.species === 'lined' && Math.abs(n.x) > 0.78) out.set(c.mark)
+          if (a.species === 'jewel') {
+            const r = Math.hypot(n.x - side * 0.25, (n.z - 0.12) * 2.8)
+            if (r < 0.55) out.set(r < 0.36 ? c.limb : '#271e32')
+          }
         }, {
           x: side * 0.046, y: 0.1, z: -0.2, rx: 0.32, rz: side * -0.35, detail: 44,
           warp: (n, p) => {

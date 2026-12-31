@@ -138,6 +138,11 @@ export class Panels {
     id ??= SPECIES_ORDER.find((s) => game.all().some((a) => a.species === s) && game.notesFor(s) < 5) ?? 'isopod'
     const sp = SPECIES[id]
     const nav = el('nav', 'index', ...SPECIES_ORDER.map((s) => button(SPECIES[s].name, () => this.notebook(s), { 'aria-current': s === id ? 'page' : undefined }, el('span', {}, `${game.notesFor(s)}/5`))))
+    const jump = el('select', { class: 'jump', 'aria-label': 'Notebook species' },
+      ...GROUPS.map(g => el('optgroup', { label: GROUP_NAMES[g] },
+        ...SPECIES_ORDER.filter(s => groupOf(s) === g).map(s => el('option', { value: s }, SPECIES[s].name + ' · ' + game.notesFor(s) + '/5')))))
+    jump.value = id
+    jump.addEventListener('change', () => this.notebook(jump.value as SpeciesId))
     const pages = sp.notes.map((n) => {
       const photo = game.s.notes[noteKey(id, n.act)]
       return photo
@@ -148,7 +153,7 @@ export class Panels {
     const more = ['', ' One more to find.', ' Two more to find.', ' Three more to find.', 'none yet, out of four.'][4 - seen.length]
     const left = game.noteCount
     this.open('notebook', 'Notebook',
-      nav,
+      nav, jump,
       el('section', 'page',
         el('header', {}, el('h2', {}, sp.name), el('p', 'latin', sp.latin), el('p', {}, `${range(sp.humidity, '%')} damp. ${range(sp.temp, '°')}. Eats ${sp.eats.map((f) => FOODS[f].name.toLowerCase()).join(' and ')}. ${sp.loner ? 'Lives alone.' : `Up to ${sp.room} together.`}`),
           el('p', {}, `Colours seen: ${seen.length ? `${seen.join(', ')}.` : ''}${more}`)),
@@ -221,6 +226,7 @@ export class Panels {
     sure.append(button('Start again from day one', () => sure.replaceChildren(el('p', {}, 'Everything goes, Gerald included.'), button('Yes, start again', again, { class: 'warn' }), button('No, keep them', () => this.menu(muted, mute, again)))))
     this.open('where', 'Spineless',
       el('p', {}, `Day ${game.day}. ${game.noteCount} of ${NOTE_COUNT} notes, ${game.s.rosettes.length} ${game.s.rosettes.length === 1 ? 'rosette' : 'rosettes'}. It saves by itself, in this browser, and nothing happens while it’s closed.`),
+      el('p', {}, 'Swipe along the shelf and tap a tank. In Watch, drag to turn, pinch to zoom or tap an animal to follow it. Hold Mist over the soil to spray. In Arrange, drag a piece or tap it to turn or remove it.'),
       el('dl', 'keys', ...([['1 to 8', 'Tools, when you’re looking into a tank'], ['Left, Right', 'Next tank along'], ['Esc', 'Back to the shelf'], ['Space', 'Pause, or take the photo'], ['N, L, C', 'Notebook, letters, catalogue'], ['R', 'Turn what you’re arranging']] as const).flatMap(([k, what]) => [el('dt', {}, k), el('dd', {}, what)])),
       el('div', 'row', quiet), sure)
   }

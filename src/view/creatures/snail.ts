@@ -40,10 +40,12 @@ function shell(animal: Pick<Animal, 'species' | 'genes'>) {
         const flame = lumps(a * 2.3 + Math.sin(b * 2) * 0.5, Math.sin(b) * 1.4, Math.cos(b) + 3) + 0.3 * Math.sin(a * 5.2 + Math.sin(b) * 1.2)
         out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(flame, 0.02, 0.22) * 0.94)
         if (animal.species === 'grove') out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(Math.cos(6 * b), 0.17, 0.82))
+        if (animal.species === 'roman') out.copy(base).lerp(stripe, 0.25 + 0.19 * Math.cos(4 * b) + 0.1 * flame)
+        if (animal.species === 'whiteLip') out.copy(base).lerp(stripe, THREE.MathUtils.smoothstep(Math.cos(5 * b), 0.62, 0.93))
         if (animal.species === 'garden') out.lerp(stripe, 0.42 * Math.max(0, Math.cos(b * 5)))
         out.multiplyScalar(0.82 + 0.15 * rib)
         out.lerp(base, k * k * 0.6)
-        if (i < 2) out.set('#ebcc99')
+        if (i < 2) out.set(animal.species === 'whiteLip' ? '#fffdf3' : '#ebcc99')
         out.toArray(colour, colour.length)
       }
     }

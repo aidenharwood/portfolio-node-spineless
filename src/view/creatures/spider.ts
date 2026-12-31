@@ -54,7 +54,7 @@ export class Spider extends Creature {
     const paint = palette(a)
     const wild: Coat | undefined = paint && {
       body: paint[0], plate: paint[0], edge: paint[2], hair: this.big ? paint[2] : paint[0],
-      leg: paint[0], knee: a.species === 'chaco' || a.species === 'zebraSpider' ? paint[1] : paint[0], band: a.species === 'curly' ? paint[0] : paint[1], spot: paint[1], fang: paint[2],
+      leg: paint[0], knee: a.species === 'chaco' || a.species === 'costaZebra' || a.species === 'zebraSpider' ? paint[1] : paint[0], band: a.species === 'curly' ? paint[0] : paint[1], spot: paint[1], fang: paint[2],
     }
     const c = husk ? { body: '#c9a57e', plate: '#d4b48c', edge: '#e4cba6', hair: '#d9bd98', leg: '#c8a47c', knee: '#dcb283', band: '#dfc49d', fang: '#8b6a4c' } : wild ?? (this.big ? RED_KNEES : REGALS)[morph]!
     this.coat = { leg: tint(c.leg), knee: tint(c.knee), band: tint(c.band), fang: tint(c.fang ?? '#120c0c'), edge: tint(c.edge) }
@@ -111,7 +111,11 @@ export class Spider extends Creature {
         .blob(0.18, 0.155, 0.255, (n, out) => {
           out.set(c.body)
           const dot = (px: number, pz: number, r: number) => n.y > 0.1 && Math.hypot(Math.abs(n.x) - px, n.z - pz) < r
-          if (a.species === 'zebraSpider') {
+          if (a.species === 'redBack') {
+            if (n.y > 0.18 && Math.abs(n.x) < 0.84) out.set(c.spot!)
+          } else if (a.species === 'tan') {
+            if (Math.abs(Math.abs(n.x) - 0.4 - 0.14 * Math.cos(n.z * 14)) < 0.13) out.set(c.spot!)
+          } else if (a.species === 'zebraSpider') {
             if (Math.cos(n.z * 12 + Math.abs(n.x) * 2) > 0) out.set(c.spot!)
           } else if (a.species === 'bold') {
             if (dot(0, 0.05, 0.32) || dot(0.43, -0.55, 0.18)) out.set(c.spot!)
