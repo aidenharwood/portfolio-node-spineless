@@ -36,7 +36,12 @@ function model(a: Pick<Animal, 'species' | 'genes'>, pattern: number, half: bool
       const fleck = lumps(n.x * 12, n.z * 5, z * 26)
       out.multiplyScalar((0.78 + 0.22 * fleck) * (1 - 0.65 * THREE.MathUtils.smoothstep(n.z, 0.22, 0.85)))
       if (Math.abs(Math.abs(n.x) - 0.64) < 0.07 && n.y > 0.35) out.lerp(edge, 0.38)
-      if (a.species === 'zebraPod') {
+      if (a.species === 'rough') {
+        out.copy(plate).multiplyScalar(0.7 + fleck * 0.6)
+        if (fleck > 0.36) out.lerp(edge, 0.9)
+      } else if (a.species === 'powder') {
+        out.copy(plate).lerp(edge, 0.38 * Math.abs(n.x) + 0.16 * n.y)
+      } else if (a.species === 'zebraPod') {
         out.copy(plate).lerp(edge, THREE.MathUtils.smoothstep(-n.z + 0.24 * n.x ** 2, 0.1, 0.42))
       } else if (a.species === 'pillbug') {
         out.copy(plate).multiplyScalar(0.85 + 0.32 * fleck)
@@ -61,7 +66,7 @@ function model(a: Pick<Animal, 'species' | 'genes'>, pattern: number, half: bool
     s.blob(0.154, 0.09, 0.096, colour(0.4), { z: 0.377, y: 0.01, detail: 20 })
     for (const side of [1, -1]) {
       s.blob(0.026, 0.026, 0.032, '#0c0b10', { x: side * 0.127, y: 0.041, z: 0.421, detail: 12 })
-      if (!paint) s.tube([[side * 0.06, 0, -0.433], [side * 0.096, -0.018, -0.551]], 0.023, 0.004, c.edge, 6, 4)
+      if (!paint || a.species === 'rough' || a.species === 'powder') s.tube([[side * 0.06, 0, -0.433], [side * 0.096, -0.018, -0.551]], 0.023, 0.004, c.edge, 6, 4)
       s.tube([[side * 0.025, -0.02, 0.452], [side * 0.055, -0.054, 0.488]], 0.014, 0.004, c.leg, 6, 3)
     }
     return s.build()

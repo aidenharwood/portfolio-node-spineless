@@ -23,6 +23,22 @@ const colours: Record<keyof typeof additions, Palette> = {
   asian: ['#7bbb35', '#327529', '#a0cf4c'],
   gold: ['#a06822', '#f2be68', '#e9ac4b'],
   desert: ['#40322c', '#ac7740', '#efc976'],
+  rough: ['#595659', '#bc7142', '#ae9881'],
+  powder: ['#7e9cc2', '#dce9fa', '#a9becd'],
+  blackBeauty: ['#211b29', '#e73427', '#968b68'],
+  sunny: ['#69432c', '#d7b881', '#443025'],
+  roman: ['#bd8954', '#77502f', '#93897b'],
+  whiteLip: ['#f6e5a0', '#573021', '#a7977e'],
+  redBack: ['#191925', '#e53920', '#3ea49d'],
+  tan: ['#826550', '#f0d7a8', '#b29c86'],
+  brazilBlack: ['#100e19', '#272436', '#443e50'],
+  costaZebra: ['#292129', '#ffe8bb', '#856650'],
+  olive: ['#686b2c', '#2d3114', '#e6c98f'],
+  desertMill: ['#b36727', '#522311', '#d59149'],
+  lined: ['#408635', '#d2e596', '#91b94b'],
+  jewel: ['#f5e5bd', '#498527', '#cc9848'],
+  forest: ['#122327', '#23494c', '#243037'],
+  yellowTail: ['#302029', '#eec55e', '#d7a748'],
 }
 
 const variants = new Map<string, Palette>()

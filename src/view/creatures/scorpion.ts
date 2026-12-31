@@ -24,11 +24,14 @@ export class Scorpion extends Creature {
   private curl = 0.5
   private gape = 0.2
 
+  private readonly tail: THREE.Color
+
   constructor(a: Pick<Animal, 'species' | 'genes'>) {
     super()
     const morph = morphOf(a.genes)
     const paint = palette(a)
     const c = paint ? { body: paint[0], edge: paint[1], limb: paint[2], claw: paint[1] } : SHELLS[morph]!
+    this.tail = tint(c.body)
     this.limb = tint(c.limb)
     this.claw = tint(c.claw)
     const body = new THREE.Mesh(shared(`${a.species}-${morph}`, () => {
@@ -64,7 +67,7 @@ export class Scorpion extends Creature {
     this.claws = [new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: 1 }), new Leg({ ...arm, hip: [...arm.hip], foot: [...arm.foot], side: -1 })]
     // The hand of each claw, pointing along +z, with the fixed finger
     const hand = shared(`claw-${a.species}-${morph}`, () => new Sculpt()
-      .blob(a.species === 'desert' ? 0.05 : a.species === 'gold' ? 0.096 : 0.078, 0.051, 0.111, (n, out) => {
+      .blob(a.species === 'desert' ? 0.05 : a.species === 'gold' || a.species === 'forest' ? 0.096 : 0.078, 0.051, 0.111, (n, out) => {
         out.set(c.claw).multiplyScalar(1 + 0.36 * lumps(n.x * 13, n.y * 13, n.z * 14))
       }, { z: 0.06, detail: 32, bump: (n) => 0.04 * Math.cos(n.x * 16) + 0.035 * lumps(n.x * 13, n.y * 13, n.z * 14) })
       .tube([[0, 0.044, 0.005], [0.02, 0.051, 0.06], [0.036, 0.024, 0.14]], 0.007, 0.003, c.edge)
@@ -126,9 +129,10 @@ export class Scorpion extends Creature {
       angle -= this.curl * 0.62 + wave(s.time * 1.2 + i * 0.5) * 0.012
       this.spot(tx, ty, tz, p2)
       const r = (0.041 - i * 0.002) * this.size
+      const darkTail = a.species === 'yellowTail'
       p3.lerpVectors(p1, p2, 0.56)
-      s.smooth.add(p1, p3, r * 0.65, r, this.limb, 1)
-      s.smooth.add(p3, p2, r, r * 0.58, this.claw, 1)
+      s.smooth.add(p1, p3, r * 0.65, r, darkTail ? this.tail : this.limb, 1)
+      s.smooth.add(p3, p2, r, r * 0.58, darkTail ? this.tail : this.claw, 1)
       p1.copy(p2)
     }
     this.spot(tx, ty + Math.sin(angle) * 0.05, tz + Math.cos(angle) * 0.05, p2)

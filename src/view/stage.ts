@@ -432,7 +432,15 @@ export class Stage {
     c.width = 400
     c.height = 300
     c.getContext('2d')!.drawImage(this.renderer.domElement, x * this.ratio, y * this.ratio, w * this.ratio, h * this.ratio, 0, 0, 400, 300)
-    return c.toDataURL('image/webp', 0.74)
+    // Leave room for the simulation alongside 200 notebook photos in localStorage.
+    // Some mobile browsers silently encode PNG when WebP export is unavailable.
+    const webp = c.toDataURL('image/webp', 0.74)
+    if (webp.startsWith('data:image/webp') && webp.length <= 20000) return webp
+    const small = document.createElement('canvas')
+    small.width = 288
+    small.height = 216
+    small.getContext('2d')!.drawImage(c, 0, 0, small.width, small.height)
+    return small.toDataURL('image/jpeg', 0.62)
   }
 
   private readonly portraits = new Map<string, string>()

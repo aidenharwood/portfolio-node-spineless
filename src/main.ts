@@ -82,7 +82,7 @@ game.on((e) => {
 const panels = new Panels(game, stage, (text) => say(text), (t) => openTank(t))
 panels.onopen = () => sound.play('open')
 const card = new Card(game, {
-  follow: (a) => follow(stage.follow === a.id ? null : a), move: (a) => panels.move(a), following: () => stage.follow, say: (text) => say(text),
+  follow: (a) => { showCard(false); setTool('watch'); follow(stage.follow === a.id ? null : a) }, move: (a) => panels.move(a), following: () => stage.follow, say: (text) => say(text),
   shop: () => panels.catalogue('animals'), gone: () => openTank(null), click: () => sound.play('click'),
 })
 $('hud').append(card.node)
@@ -117,7 +117,7 @@ function openTank(t: Tank | null) {
   if (t !== stage.tank) sound.play('open')
   stage.look(t)
   document.body.classList.toggle('in-tank', !!t)
-  document.body.classList.remove('card-open')
+  showCard(false)
   card.show(t)
   setTool('watch')
   if (t) game.raise(`seen-${t.id}`)
@@ -184,7 +184,7 @@ function refreshWatch() {
 
 function insets() {
   const t = !!stage.tank
-  stage.setInsets(small.matches ? innerHeight < 512 ? { top: t ? 10 : 0, bottom: t ? 70 : 60, right: 0 } : { top: t ? 100 : 110, bottom: t ? 150 : 90, right: 0 } : { top: t ? 40 : 30, bottom: t ? 90 : 20, right: t ? 350 : 0 })
+  stage.setInsets(small.matches ? innerHeight < 512 ? { top: t ? 55 : 0, bottom: t ? 100 : 60, right: 0 } : { top: t ? 100 : 110, bottom: t ? 205 : 90, right: 0 } : { top: t ? 40 : 30, bottom: t ? 90 : 20, right: t ? 350 : 0 })
 }
 
 $('leave').prepend(icon('back'))
@@ -195,7 +195,18 @@ $('next').append(icon('right'))
 $('next').addEventListener('click', () => step(1))
 const tray = $('tools')
 for (const [i, [id, name]] of TOOLS.entries()) tray.append(button(icon(id), () => setTool(id), { 'data-tool': id, title: `${name} (${i + 1})` }, el('span', {}, name)))
-$('where').append(button(icon('card'), () => document.body.classList.toggle('card-open'), { id: 'card-button' }, 'Card'))
+function showCard(open: boolean) {
+  document.body.classList.toggle('card-open', open)
+  $('card-button').setAttribute('aria-expanded', String(open))
+}
+$('where').append(button(icon('card'), () => showCard(!document.body.classList.contains('card-open')),
+  { id: 'card-button', 'aria-label': 'Card', 'aria-controls': 'card', 'aria-expanded': 'false' }, 'Card'))
+const lens = el('div', { id: 'lens', role: 'group', 'aria-label': 'View controls' },
+  button('−', () => stage.zoom(1.3), { 'aria-label': 'Zoom out' }),
+  button(icon('turn'), () => follow(null), { 'aria-label': 'Reset view' }),
+  button('+', () => stage.zoom(1 / 1.3), { 'aria-label': 'Zoom in' }),
+  button(icon('camera'), shoot, { id: 'shutter' }, 'Take photo'))
+$('advice').after(lens)
 
 function setTool(next: Tool) {
   const passive = next === 'watch' || next === 'camera' || next === 'torch'
@@ -209,7 +220,7 @@ function setTool(next: Tool) {
   sound.misting(false)
   for (const b of tray.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === next))
   $('advice').textContent = handy(TOOLS.find(([id]) => id === next)![2])
-  if (small.matches) document.body.classList.remove('card-open')
+  if (small.matches) showCard(false)
   drawer()
 }
 
@@ -237,15 +248,31 @@ function turnPicked() { if (picked && stage.tank) { game.moveDecor(stage.tank, p
 
 // Hands
 
+const dragThreshold = 9
 const touches = new Map<number, { x: number; y: number }>()
 let from = { x: 0, y: 0, moved: 0, look: false }
 let pinch = 0
+function span() {
+  const [a, b] = touches.values()
+  return touches.size === 2 && a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+}
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!started) return
+  if (small.matches && document.body.classList.contains('card-open')) {
+    showCard(false)
+    return
+  }
   canvas.setPointerCapture(e.pointerId)
-  touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-  if (touches.size === 2) { const [a, b] = [...touches.values()] as [{ x: number; y: number }, { x: number; y: number }]; pinch = Math.hypot(a.x - b.x, a.y - b.y); pressing = false; held = null; sound.misting(false); return }
+  point = { x: e.clientX, y: e.clientY }
+  touches.set(e.pointerId, point)
+  if (touches.size > 1) {
+    pressing = false
+    held = null
+    sound.misting(false)
+    pinch = span()
+    return
+  }
   from = { x: e.clientX, y: e.clientY, moved: 0, look: tool === 'watch' || tool === 'camera' || e.button !== 0 || !stage.tank }
   pressing = true
   if (!stage.tank || from.look) return
@@ -256,40 +283,42 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!started) return
   const last = touches.get(e.pointerId)
-  if (touches.size === 2 && last) {
+  if (touches.size > 1 && last) {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const [a, b] = [...touches.values()] as [{ x: number; y: number }, { x: number; y: number }]
-    const now = Math.hypot(a.x - b.x, a.y - b.y)
-    if (pinch) stage.zoom(pinch / now)
-    stage.orbit((e.clientX - last.x) * 0.5, (e.clientY - last.y) * 0.5)
+    const now = span()
+    if (pinch && now) stage.zoom(pinch / now)
     pinch = now
     return
   }
+  if (last && !pressing) return
   if (last && pressing) {
     const dx = e.clientX - last.x, dy = e.clientY - last.y
-    from.moved += Math.abs(dx) + Math.abs(dy)
+    from.moved = Math.max(from.moved, Math.hypot(e.clientX - from.x, e.clientY - from.y))
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (from.look && from.moved > 4) stage.orbit(dx, dy)
+    if (from.look && from.moved >= dragThreshold) stage.orbit(dx, dy)
   }
   if (stage.tank) {
     const at = stage.reach(e.clientX, e.clientY)
-    if (held && at) game.moveDecor(stage.tank, held, at.x, at.z)
+    if (held && at && from.moved >= dragThreshold) game.moveDecor(stage.tank, held, at.x, at.z)
     canvas.style.cursor = tool === 'watch' ? (pressing ? 'grabbing' : stage.animalUnder(e.clientX, e.clientY) ? 'pointer' : 'grab') : tool === 'camera' ? 'none' : 'crosshair'
   } else canvas.style.cursor = stage.slotUnder(e.clientX, e.clientY) === null ? 'default' : 'pointer'
   point = { x: e.clientX, y: e.clientY }
 })
 let point = { x: innerWidth / 2, y: innerHeight / 2 }
 const lift = (e: PointerEvent) => {
+  if (!touches.has(e.pointerId)) return
   const was = pressing && touches.size === 1
   touches.delete(e.pointerId)
-  pinch = 0
+  pinch = span()
   sound.misting(false)
   pressing = false
   if (held) { sound.play('drop'); held = null; return }
-  if (was && from.moved < 9 && e.type === 'pointerup' && e.button === 0) press(e.clientX, e.clientY)
+  const travel = Math.max(from.moved, Math.hypot(e.clientX - from.x, e.clientY - from.y))
+  if (was && travel < dragThreshold && e.type === 'pointerup' && e.button === 0) press(e.clientX, e.clientY)
 }
 canvas.addEventListener('pointerup', lift)
 canvas.addEventListener('pointercancel', lift)
+canvas.addEventListener('lostpointercapture', lift)
 canvas.addEventListener('pointerleave', () => { stage.touching = false })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); stage.zoom(Math.exp(e.deltaY * 0.0012)) }, { passive: false })
@@ -307,7 +336,7 @@ function press(x: number, y: number) {
   const at = stage.reach(x, y)
   switch (tool) {
     case 'watch': {
-      const a = stage.animalUnder(x, y)
+      const a = stage.animalUnder(x, y, small.matches ? 28 : 16)
       const piece = stage.decorUnder(x, y)
       if (a) { follow(a); sound.play('click') }
       else if (piece?.kind === 'cork' && piece.id !== stage.peek && stage.subject?.site.key !== 'd' + piece.id) liftCork(piece)
@@ -343,7 +372,7 @@ function press(x: number, y: number) {
       const d = game.addDecor(t, adding, at.x, at.z)
       if (typeof d === 'string') { say(d); break }
       sound.play('drop')
-      if (small.matches) adding = null
+      if (small.matches) { adding = null; drawer() }
       break
     }
   }

@@ -5,11 +5,11 @@ import { GROUPS, groupOf, NOTE_COUNT, noteKey, SPECIES, SPECIES_ORDER } from '..
 import { load, save } from '../src/game/save.ts'
 import { bare, idealTank } from './helpers.ts'
 
-test('each group offers three species with independent notebook and colour records', () => {
+test('each group offers five species with independent notebook and colour records', () => {
   const keys = new Set<string>()
   for (const group of GROUPS) {
     const ids = SPECIES_ORDER.filter(id => groupOf(id) === group)
-    assert.equal(ids.length, 3)
+    assert.equal(ids.length, 5)
     for (const id of ids) {
       const sp = SPECIES[id]
       assert.equal(sp.id, id)
@@ -18,7 +18,7 @@ test('each group offers three species with independent notebook and colour recor
     }
   }
   assert.equal(keys.size, NOTE_COUNT)
-  assert.equal(keys.size, 120)
+  assert.equal(keys.size, 200)
 })
 
 test('the shop respects unlocks and keeps different species in separate homes', () => {
