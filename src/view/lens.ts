@@ -13,7 +13,6 @@ export class Lens {
       varying vec2 vUv;
       uniform sampler2D tColour; uniform sampler2D tDepth;
       uniform float near, far, focus, amount, aspect, dim;
-      const int TAPS = 30;
       float away(vec2 uv) { float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
       float blurAt(float z) { return min(1.0, abs(1.0 - focus / z) * amount); }
       // Pairs on opposite sides cancel on a slope. Ignore depth jumps
@@ -40,7 +39,7 @@ export class Lens {
         float total = 1.0, visibility = 1.0;
         if (amount > 0.0) {
           float z = away(vUv), own = blurAt(z);
-          visibility = mix(contact(z), 1.0, smoothstep(0.12, 0.55, own));
+          if (own < 0.55) visibility = mix(contact(z), 1.0, smoothstep(0.12, 0.55, own));
           for (int i = 0; i < TAPS; i++) {
             float r = sqrt((float(i) + 0.5) / float(TAPS)), a = float(i) * 2.399963;
             vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * 0.014;
@@ -48,6 +47,7 @@ export class Lens {
             // What's behind can't smear over something sharp in front of it
             float reach = zs > z + 0.1 ? min(blurAt(zs), own) : blurAt(zs);
             float w = smoothstep(r - 0.18, r + 0.04, reach);
+            if (w == 0.0) continue;
             sum += min(texture2D(tColour, uv).rgb, vec3(6.0)) * w;
             total += w;
           }
@@ -69,7 +69,9 @@ export class Lens {
   /** Kept below 1 when time is short */
   dim = 0
 
-  constructor() {
+  constructor(mobile: boolean) {
+    this.target.samples = mobile ? 2 : 4
+    this.material.defines = { TAPS: mobile ? 16 : 30 }
     this.target.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
     this.quad.frustumCulled = false
     this.scene.add(this.quad)

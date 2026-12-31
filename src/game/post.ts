@@ -4,7 +4,7 @@ import { groupOf, NOTE_COUNT, MORPH_WORTH, SPECIES, SPECIES_ORDER } from './spec
 import type { Letter, Order, SpeciesId } from './types.ts'
 
 export const RANKS: [number, string][] = [
-  [0, 'Visitor'], [3, 'Member'], [6, 'Regular'], [10, 'Tea rota'], [15, 'Committee'], [20, 'Treasurer, as nobody else would'], [30, 'Vice-president'], [40, 'President'], [80, 'Life member'], [120, 'Honorary curator'], [NOTE_COUNT, 'Keeper of the archive'],
+  [0, 'Visitor'], [3, 'Member'], [6, 'Regular'], [10, 'Tea rota'], [15, 'Committee'], [20, 'Treasurer, as nobody else would'], [30, 'Vice-president'], [40, 'President'], [80, 'Life member'], [120, 'Honorary curator'], [200, 'Keeper of the archive'], [NOTE_COUNT, 'Society fellow'],
 ]
 export const rankOf = (notes: number) => RANKS.filter(([n]) => notes >= n).at(-1)![1]
 

@@ -227,6 +227,7 @@ function setTool(next: Tool) {
 /** What goes with the tool in hand: foods, or things to arrange */
 function drawer() {
   const box = $('drawer')
+  panels.decorPreviews.disconnect()
   box.hidden = tool !== 'feed' && tool !== 'arrange'
   if (tool === 'feed') {
     const eats = stage.tank?.animals[0] ? SPECIES[stage.tank.animals[0].species].eats : (Object.keys(FOODS) as FoodId[])
@@ -235,12 +236,18 @@ function drawer() {
     const f = FOODS[food]
     if (f.price && game.s.food[food] < 3) box.append(button(`Get ${f.lot} more for ${money(f.price)}`, () => { const no = game.buyFood(food); if (no) say(no); drawer() }, { class: 'bit buy' }))
   } else if (tool === 'arrange') {
+    $('advice').textContent = 'Pick something to add, or drag what’s there.'
     if (picked) box.replaceChildren(el('p', {}, DECOR[picked.kind].name),
       button(icon('turn'), () => turnPicked(), { class: 'bit' }, el('span', {}, 'Turn')),
       button(icon('bin'), () => { if (stage.tank && picked) game.removeDecor(stage.tank, picked); picked = null; sound.play('scoop'); drawer() }, { class: 'bit' }, el('span', {}, `Take out, ${money(Math.floor(DECOR[picked.kind].price / 2))} back`)),
       button('Done', () => { picked = null; drawer() }, { class: 'bit' }))
     else {
-      box.replaceChildren(...panels.decorShop((id) => { adding = adding === id ? null : id; for (const b of box.querySelectorAll<HTMLElement>('[data-decor]')) b.setAttribute('aria-pressed', String(b.dataset.decor === adding)) }))
+      box.replaceChildren(...panels.decorShop((id) => {
+        adding = adding === id ? null : id
+        $('advice').textContent = adding ? DECOR[adding].about + ' Tap to place.' : 'Pick something to add, or drag what’s there.'
+        for (const b of box.querySelectorAll<HTMLElement>('[data-decor]')) b.setAttribute('aria-pressed', String(b.dataset.decor === adding))
+      }))
+      for (const img of box.querySelectorAll('img[data-piece]')) panels.decorPreviews.observe(img)
     }
   }
 }
@@ -486,6 +493,7 @@ function loop(now: number) {
   if (asleep && game.hour >= 7 && game.hour < 12) { setPace(1); persist() }
   if (pressing && tool === 'mist' && stage.tank && !from.look) { game.mist(stage.tank, dt); if (stage.reach(point.x, point.y) || stage.touching) stage.view(stage.tank)?.spray(stage.touch) }
   torchLeft = stage.uv ? 4 : Math.max(0, torchLeft - dt)
+  panels.preview()
   stage.render(dt, running)
   if (shooting) develop()
   sound.tick(game.night, game.s.tanks.reduce((n, t) => n + t.prey.filter((p) => p.kind === 'cricket').length, 0))

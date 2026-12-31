@@ -170,4 +170,44 @@ export const additions = {
     about: 'A small dark scorpion with straw-coloured legs and a bright tail bulb.',
     colour: 'Straw', feature: 'A little beacon', price: 27, unlock: 12, size: 0.67, speed: 0.32, humidity: [50, 76], temp: [18, 27],
   },
+  clown: {
+    group: 'isopod', name: 'Clown isopod', many: 'clown isopods', latin: 'Armadillidium klugii',
+    about: 'Rows of pale dots run down the back, framed by a bright red skirt.',
+    colour: 'Confetti', feature: 'Spot the clown', price: 23, unlock: 7, size: 0.28, speed: 0.2, humidity: [50, 76], temp: [20, 28],
+  },
+  manga: {
+    group: 'stick', name: 'Blue stick insect', many: 'blue stick insects', latin: 'Achrioptera manga',
+    about: 'Our model wears the adult male’s electric blue and orange. Rather a giveaway for a twig.',
+    colour: 'Electric blue', feature: 'Blue lightning', price: 38, unlock: 30, size: 1.77, speed: 0.14, humidity: [61, 84], temp: [21, 28],
+  },
+  dune: {
+    group: 'snail', name: 'White garden snail', many: 'white garden snails', latin: 'Theba pisana',
+    about: 'A little chalk-white shell scribbled with fine brown lines.',
+    colour: 'Chalk', feature: 'Sand and ink', price: 10, unlock: 2, size: 0.47, speed: 0.094, humidity: [60, 78], temp: [18, 26],
+  },
+  canopy: {
+    group: 'jumper', name: 'Canopy jumping spider', many: 'canopy jumping spiders', latin: 'Phidippus otiosus',
+    about: 'A pale hood, dark dashes and a glint of violet when it turns towards you.',
+    colour: 'Frost', feature: 'High lookout', price: 25, unlock: 13, size: 0.41, speed: 0.62, humidity: [55, 78], temp: [21, 28],
+  },
+  gbb: {
+    group: 'tarantula', name: 'Greenbottle blue', many: 'greenbottle blues', latin: 'Chromatopelma cyaneopubescens',
+    about: 'Cobalt legs, a green carapace and a bright copper abdomen. One for the front of the shelf.',
+    colour: 'Peacock', feature: 'Three colours', price: 48, unlock: 32, size: 1.18, speed: 0.39, humidity: [43, 65], temp: [22, 29],
+  },
+  rusty: {
+    group: 'millipede', name: 'Rusty millipede', many: 'rusty millipedes', latin: 'Trigoniulus corallinus',
+    about: 'A thread of red enamel winding through the leaf litter.',
+    colour: 'Vermilion', feature: 'Red ribbon', price: 15, unlock: 6, size: 1.24, speed: 0.31, humidity: [67, 87], temp: [21, 29],
+  },
+  european: {
+    group: 'mantis', name: 'European mantis', many: 'European mantises', latin: 'Mantis religiosa',
+    about: 'A grass-green silhouette with a pair of folded traps under the chin.',
+    colour: 'Meadow', feature: 'Still as grass', price: 22, unlock: 15, size: 0.81, speed: 0.23, humidity: [47, 74], temp: [20, 28],
+  },
+  redClaw: {
+    group: 'scorpion', name: 'Tanzanian red claw', many: 'Tanzanian red claws', latin: 'Pandinus cavimanus',
+    about: 'Rust-red pincers stand out against the dark armour of this sturdy digger.',
+    colour: 'Mahogany', feature: 'Red handed', price: 39, unlock: 25, size: 1.12, speed: 0.29, humidity: [66, 87], temp: [22, 30],
+  },
 } satisfies Record<string, Addition>

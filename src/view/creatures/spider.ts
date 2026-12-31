@@ -56,6 +56,10 @@ export class Spider extends Creature {
       body: paint[0], plate: paint[0], edge: paint[2], hair: this.big ? paint[2] : paint[0],
       leg: paint[0], knee: a.species === 'chaco' || a.species === 'costaZebra' || a.species === 'zebraSpider' ? paint[1] : paint[0], band: a.species === 'curly' ? paint[0] : paint[1], spot: paint[1], fang: paint[2],
     }
+    if (wild && paint && a.species === 'gbb') {
+      wild.body = wild.plate = wild.edge = paint[1]
+      wild.band = paint[0]
+    }
     const c = husk ? { body: '#c9a57e', plate: '#d4b48c', edge: '#e4cba6', hair: '#d9bd98', leg: '#c8a47c', knee: '#dcb283', band: '#dfc49d', fang: '#8b6a4c' } : wild ?? (this.big ? RED_KNEES : REGALS)[morph]!
     this.coat = { leg: tint(c.leg), knee: tint(c.knee), band: tint(c.band), fang: tint(c.fang ?? '#120c0c'), edge: tint(c.edge) }
     this.legs = pairs(this.big ? TARANTULA_LEGS : JUMPER_LEGS)
@@ -84,10 +88,10 @@ export class Spider extends Creature {
       add(this.rear, 'rear', (s) => s
         .blob(0.21, 0.18, 0.27, (n, out) => {
           const mottling = lumps(n.x * 12, n.y * 13, n.z * 14)
-          out.set(c.body).lerp(h2.set(c.hair), 0.14 + 0.13 * mottling)
+          out.set(a.species === 'gbb' ? c.hair : c.body).lerp(h2.set(c.hair), 0.14 + 0.13 * mottling)
         }, { detail: 40, bump: (n) => -0.065 * n.z })
         .fuzz(0.21, 0.18, 0.27, 4100, a.species === 'curly' ? 0.083 : 0.046, c.hair, { lean: 0.68, thick: 0.0016 })
-        .fuzz(0.21, 0.18, 0.27, 2600, 0.035, c.body, { lean: 0.65, thick: 0.002 })
+        .fuzz(0.21, 0.18, 0.27, 2600, 0.035, a.species === 'gbb' ? c.hair : c.body, { lean: 0.65, thick: 0.002 })
         .blob(0.022, 0.02, 0.06, c.body, { x: 0.035, y: -0.02, z: -0.27, ry: -0.3, detail: 8 })
         .blob(0.022, 0.02, 0.06, c.body, { x: -0.035, y: -0.02, z: -0.27, ry: 0.3, detail: 8 }))
       this.head.position.set(0, 0.02, 0.2)
@@ -111,7 +115,9 @@ export class Spider extends Creature {
         .blob(0.18, 0.155, 0.255, (n, out) => {
           out.set(c.body)
           const dot = (px: number, pz: number, r: number) => n.y > 0.1 && Math.hypot(Math.abs(n.x) - px, n.z - pz) < r
-          if (a.species === 'redBack') {
+          if (a.species === 'canopy') {
+            if (dot(0.47, 0.27, 0.27) || dot(0.36, -0.29, 0.21) || dot(0, -0.71, 0.16)) out.set(c.spot!)
+          } else if (a.species === 'redBack') {
             if (n.y > 0.18 && Math.abs(n.x) < 0.84) out.set(c.spot!)
           } else if (a.species === 'tan') {
             if (Math.abs(Math.abs(n.x) - 0.4 - 0.14 * Math.cos(n.z * 14)) < 0.13) out.set(c.spot!)

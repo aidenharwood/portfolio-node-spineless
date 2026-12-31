@@ -12,7 +12,15 @@ export class Sculpt {
   private readonly parts: THREE.BufferGeometry[] = []
 
   add(geometry: THREE.BufferGeometry, tint: Tint, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 }: Shape = {}): this {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry
+    // Preserve shared vertices through colouring, transformation and merging.
+    // Hand-built triangles (including fur) need indices too for a mixed mesh.
+    const g = geometry
+    if (!g.index) {
+      const count = g.getAttribute('position').count
+      const indices = count > 65535 ? new Uint32Array(count) : new Uint16Array(count)
+      for (let i = 0; i < count; i++) indices[i] = i
+      g.setIndex(new THREE.BufferAttribute(indices, 1))
+    }
     const n = g.getAttribute('position').count
     if (!g.getAttribute('color')) {
       const colours = new Float32Array(n * 3)

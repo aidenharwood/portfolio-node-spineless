@@ -39,6 +39,14 @@ const colours: Record<keyof typeof additions, Palette> = {
   jewel: ['#f5e5bd', '#498527', '#cc9848'],
   forest: ['#122327', '#23494c', '#243037'],
   yellowTail: ['#302029', '#eec55e', '#d7a748'],
+  clown: ['#282338', '#ffe19b', '#dc4830'],
+  manga: ['#047aae', '#f9993a', '#173665'],
+  dune: ['#fff3dd', '#835632', '#a3896f'],
+  canopy: ['#d7c9af', '#241d29', '#8f45bc'],
+  gbb: ['#173ead', '#12735c', '#eb6924'],
+  rusty: ['#b42b16', '#681911', '#f68c59'],
+  european: ['#92b932', '#557126', '#adc85b'],
+  redClaw: ['#211c2b', '#a13523', '#493029'],
 }
 
 const variants = new Map<string, Palette>()

@@ -4,6 +4,7 @@ export type SpeciesId = GroupId | keyof typeof import('./collection.ts').additio
 export type GroupId = 'isopod' | 'stick' | 'snail' | 'jumper' | 'tarantula' | 'millipede' | 'mantis' | 'scorpion'
 export type FoodId = 'cricket' | 'fly' | 'veg' | 'leaves' | 'bramble'
 export type DecorId = 'cork' | 'branch' | 'moss' | 'fern' | 'dish' | 'stones' | 'ivy' | 'mushroom' | 'skull' | 'castle' | 'deckchair' | 'gnome'
+  | 'bromeliad' | 'rosette' | 'orchid' | 'sphagnum' | 'slate' | 'amethyst' | 'lantern' | 'cottage'
 export type HomeId = 'tub' | 'tank' | 'tower'
 export type GroundId = 'coir' | 'leafy' | 'sand'
 export type Sex = 'f' | 'm'
